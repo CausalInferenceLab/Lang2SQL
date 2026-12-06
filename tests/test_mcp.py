@@ -69,7 +69,7 @@ async def test_stdio_schema_sql_memory_and_errors(tmp_path):
         }
         schema = await client.call_tool("explore_schema", {})
         assert not schema.isError and "orders" in schema.content[0].text
-        assert "paid_orders" not in schema.content[0].text
+        assert "paid_orders" in schema.content[0].text
         view = await client.call_tool("explore_schema", {"table": "paid_orders"})
         assert not view.isError
         assert "paid_orders\n- amount: INTEGER" in view.content[0].text
