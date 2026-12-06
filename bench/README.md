@@ -4,6 +4,8 @@ A self-contained walkthrough of Lang2SQL V1's headline value, with **no Discord
 token and no live database**. It runs the real shipped modules against the
 canned Postgres stub and the offline `FakeLLM`.
 
+For the reproducible evaluation of BIRD Dev and Spider 2.0-Lite SQLite, see the [100-question benchmark](sqlite_benchmark/README.md).
+
 ## Run
 
 ```bash
