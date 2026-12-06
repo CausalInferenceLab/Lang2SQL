@@ -69,6 +69,13 @@ def test_result_display_keeps_numeric_and_text_distinguishable():
     )
     assert "numeric=float" in output and "formatted=str" in output
     assert "missing=NoneType" in output
+    assert output == (
+        "1 row(s):\n"
+        "Observed value types (displayed rows): "
+        "numeric=float; formatted=str; missing=NoneType\n"
+        "numeric | formatted | missing\n--- | --- | ---\n0.9833 | 0.9833 | None\n"
+        "SQL: SELECT ..."
+    )
 
 
 @pytest.mark.parametrize(

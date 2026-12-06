@@ -219,3 +219,78 @@ async def test_composite_keys_reach_schema_tool_without_guessing(tmp_path):
         concierge.store.close()
         engine.dispose()
         exp._engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_schema_tool_shows_sample_rows_with_long_text_cut(tmp_path):
+    from sqlalchemy import create_engine, text
+
+    from lang2sql.core.identity import Identity
+    from lang2sql.tenancy.concierge import ContextConcierge
+    from lang2sql.tools.explore_schema import ExploreSchema
+
+    db = tmp_path / "samples.db"
+    engine = create_engine(f"sqlite:///{db}")
+    with engine.begin() as conn:
+        conn.execute(
+            text("CREATE TABLE trees (tree_id INTEGER, health TEXT, note TEXT)")
+        )
+        conn.execute(text("CREATE TABLE empty_t (x INTEGER)"))
+        for i, health in enumerate(["Good", "Fair", "Good", "Poor"]):
+            conn.execute(
+                text("INSERT INTO trees VALUES (:i, :h, :n)"),
+                {"i": i, "h": health, "n": "x" * 200},
+            )
+    exp = SqlAlchemyExplorer(f"sqlite:///{db}")
+    concierge = ContextConcierge(explorer=exp)
+    try:
+        ctx = await concierge.build_context(Identity(user_id="test"))
+        result = await ExploreSchema().run({"table": "trees"}, ctx)
+        assert not result.is_error
+        assert "- health: TEXT" in result.content
+        assert "Sample rows: 3 row(s):" in result.content
+        assert "tree_id=int; health=str; note=str" in result.content
+        assert "0 | Good | " + "x" * 80 + "…" in result.content
+        assert "x" * 81 not in result.content
+        assert "Poor" not in result.content  # only three rows are sampled
+        empty = await ExploreSchema().run({"table": "empty_t"}, ctx)
+        assert empty.content.endswith("Sample rows: (0 rows)")
+    finally:
+        concierge.store.close()
+        engine.dispose()
+        exp._engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_schema_tool_keeps_schema_when_sampling_fails(tmp_path, caplog):
+    import logging
+
+    from sqlalchemy import create_engine, text
+
+    from lang2sql.core.identity import Identity
+    from lang2sql.tenancy.concierge import ContextConcierge
+    from lang2sql.tools.explore_schema import ExploreSchema
+
+    db = tmp_path / "fail.db"
+    engine = create_engine(f"sqlite:///{db}")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE t (id INTEGER PRIMARY KEY)"))
+    exp = SqlAlchemyExplorer(f"sqlite:///{db}")
+
+    async def refuse(name, limit=5):
+        raise RuntimeError("sample denied")
+
+    exp.sample_rows = refuse
+    concierge = ContextConcierge(explorer=exp)
+    try:
+        ctx = await concierge.build_context(Identity(user_id="test"))
+        with caplog.at_level(logging.WARNING, logger="lang2sql.tools.explore_schema"):
+            result = await ExploreSchema().run({"table": "t"}, ctx)
+        assert not result.is_error
+        assert "PRIMARY KEY (id)" in result.content
+        assert result.content.endswith("Sample rows unavailable (RuntimeError).")
+        assert "error=RuntimeError: sample denied" in caplog.text
+    finally:
+        concierge.store.close()
+        engine.dispose()
+        exp._engine.dispose()

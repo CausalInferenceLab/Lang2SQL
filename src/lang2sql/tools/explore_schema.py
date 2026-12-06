@@ -1,21 +1,29 @@
 """explore_schema — let the agent discover tables/columns before writing SQL.
 
 Read-only introspection through the :class:`ExplorerPort`. With no ``table``
-arg it lists tables; with one it returns full column detail.
+arg it lists tables; with one it returns full column detail and a few sample
+rows, so stored formats are visible before SQL is written.
 """
 
 from __future__ import annotations
 
+import logging
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from ..core.ports.explorer import Column, Table
 from ..core.types import ToolResult, ToolSpec
+from .run_sql import render_row_table
 
 if TYPE_CHECKING:
     from ..harness.context import HarnessContext
 
+logger = logging.getLogger(__name__)
+
 _KV_PREFIX = "enriched_desc"
+# Enough rows to show value formats; long text is cut so wide tables stay small.
+_SAMPLE_ROWS = 3
+_SAMPLE_VALUE_CHARS = 80
 
 
 def _apply_enrichment_cache(table: Table, ctx: HarnessContext) -> Table:
@@ -38,7 +46,7 @@ class ExploreSchema:
     def spec(self) -> ToolSpec:
         return ToolSpec(
             name="explore_schema",
-            description="List tables and views, or describe one object's columns, primary key and foreign keys. Call before writing SQL.",
+            description="List tables and views, or describe one object's columns, primary key, foreign keys and a few sample rows. Call before writing SQL.",
             parameters={
                 "type": "object",
                 "properties": {
@@ -95,4 +103,33 @@ class ExploreSchema:
                 + ")"
             )
         detail = "\n".join([f"{t.qualified} ({t.kind})", cols, *constraints])
-        return ToolResult(call_id="", content=detail)
+        try:
+            rows = await ctx.explorer.sample_rows(t.name, _SAMPLE_ROWS)
+        except Exception as exc:
+            logger.warning(
+                "explore_schema sample skipped table=%s error=%s: %s",
+                t.qualified,
+                type(exc).__name__,
+                exc,
+            )
+            return ToolResult(
+                call_id="",
+                content=f"{detail}\nSample rows unavailable ({type(exc).__name__}).",
+            )
+        logger.info("explore_schema sampled table=%s rows=%d", t.qualified, len(rows))
+        if not rows:
+            return ToolResult(call_id="", content=f"{detail}\nSample rows: (0 rows)")
+        shown = [
+            {
+                k: (
+                    v[:_SAMPLE_VALUE_CHARS] + "…"
+                    if isinstance(v, str) and len(v) > _SAMPLE_VALUE_CHARS
+                    else v
+                )
+                for k, v in r.items()
+            }
+            for r in rows
+        ]
+        return ToolResult(
+            call_id="", content=f"{detail}\nSample rows: {render_row_table(shown)}"
+        )
