@@ -23,6 +23,7 @@ from lang2sql.harness.tool_registry import ToolRegistry
 from lang2sql.tenancy.concierge import ContextConcierge
 from lang2sql.tools.explore_schema import ExploreSchema
 from lang2sql.tools.ping import Ping
+from lang2sql.tools.ask_user import AskUser
 
 
 def _ctx() -> HarnessContext:
@@ -93,6 +94,67 @@ def test_schema_batch_uses_the_catalog_from_the_system_prompt():
     assert explorer.catalog_reads == 1
 
 
+class _AskThenActLLM:
+    def __init__(self, *, sibling: bool = False) -> None:
+        self.calls = 0
+        self.sibling = sibling
+
+    async def complete(self, messages, tools=()):
+        self.calls += 1
+        if self.calls == 1:
+            calls = [
+                ToolCall(
+                    id="ask-1",
+                    name="ask_user",
+                    arguments={"question": "Which amount?"},
+                )
+            ]
+            if self.sibling:
+                calls.append(ToolCall(id="ping-1", name="ping", arguments={}))
+            return Completion(tool_calls=calls)
+        return Completion(tool_calls=[ToolCall(id="ping-2", name="ping", arguments={})])
+
+
+def _ask_ctx(llm: _AskThenActLLM) -> HarnessContext:
+    identity = Identity(user_id="tester")
+    return HarnessContext(
+        identity=identity,
+        llm=llm,
+        tools=ToolRegistry([AskUser(), Ping()]),
+        session=Session(identity=identity),
+    )
+
+
+def test_ask_user_suspends_until_the_next_real_user_turn():
+    llm = _AskThenActLLM()
+    ctx = _ask_ctx(llm)
+
+    answer = asyncio.run(agent_loop(ctx, "ambiguous request"))
+
+    assert answer == "❓ Awaiting user: Which amount?"
+    assert llm.calls == 1
+    assert [message.role for message in ctx.session.history()] == [
+        Role.USER,
+        Role.ASSISTANT,
+        Role.TOOL,
+    ]
+
+
+def test_ask_user_with_a_sibling_blocks_every_tool_without_dispatch():
+    llm = _AskThenActLLM(sibling=True)
+    ctx = _ask_ctx(llm)
+
+    answer = asyncio.run(agent_loop(ctx, "ambiguous request"))
+
+    assert answer.startswith("BLOCKED (ask_user_must_be_single_call)")
+    assert llm.calls == 1
+    tool_messages = [
+        message for message in ctx.session.history() if message.role == Role.TOOL
+    ]
+    assert [message.name for message in tool_messages] == ["ask_user", "ping"]
+    assert all(message.content == answer for message in tool_messages)
+
+
 def test_scope_chain_orders_narrow_to_wide():
     ident = Identity(user_id="u", guild_id="g", channel_id="c", thread_id="t")
     levels = [s.level.value for s in ident.scope_chain()]
@@ -111,7 +173,7 @@ class RecordingExplorer(PostgresExplorer):
 
     async def execute(self, sql, limit=1000):
         self.executed.append(sql)
-        return await super().execute(sql, limit)
+        return [{"amount": 10}]
 
 
 class ScriptedOpenAI(OpenAILLM):
@@ -504,7 +566,9 @@ def test_cli_and_discord_natural_language_use_schema_recovery(monkeypatch, capsy
 
     discord_model = ScriptedOpenAI(_answer(_STALE_SQL), _calls(_SCHEMA), _answer(_SQL))
     concierge = ContextConcierge(llm=discord_model, explorer=RecordingExplorer())
-    identity = Identity(user_id="tester", guild_id="shop", channel_id="analytics")
+    identity = Identity(
+        user_id="tester", guild_id="shop", channel_id="analytics", is_admin=True
+    )
 
     async def run_discord():
         response = await CommandHandlers(concierge).query(
