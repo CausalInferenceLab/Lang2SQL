@@ -418,6 +418,57 @@ class SqlAlchemyExplorer:
             if schema and name.lower().startswith(schema.lower() + ".")
             else name
         )
+        if self.dialect == "duckdb":
+            from sqlalchemy import text
+
+            statement = text(
+                "SELECT table_name, column_name, data_type, is_nullable, comment "
+                "FROM duckdb_columns() WHERE database_name = current_database() "
+                "AND schema_name = :schema AND lower(table_name) = lower(:name) "
+                "ORDER BY column_index"
+            )
+            effective_schema = schema or insp.default_schema_name or "main"
+            with self._get_engine().connect() as conn:
+                rows = (
+                    conn.execute(
+                        statement, {"schema": effective_schema, "name": table_name}
+                    )
+                    .mappings()
+                    .all()
+                )
+                if not rows and table_name != name:
+                    rows = (
+                        conn.execute(
+                            statement, {"schema": effective_schema, "name": name}
+                        )
+                        .mappings()
+                        .all()
+                    )
+            if not rows:
+                raise NoSuchTableError(name)
+            actual = rows[0]["table_name"]
+            is_view = actual in insp.get_view_names(schema=schema)
+            facts = (
+                {}
+                if is_view
+                else self._duckdb_catalog_metadata_sync(insp, actual)["tables"][actual]
+            )
+            return Table(
+                name=actual,
+                schema=schema or "",
+                kind="view" if is_view else "table",
+                columns=[
+                    Column(
+                        name=r["column_name"],
+                        type=r["data_type"],
+                        nullable=r["is_nullable"],
+                        description=r["comment"] or "",
+                    )
+                    for r in rows
+                ],
+                primary_key=facts.get("primary_key", []),
+                foreign_keys=[ForeignKey(**fk) for fk in facts.get("foreign_keys", [])],
+            )
         if self.dialect == "oracle":
             if re.fullmatch(r"[A-Za-z][A-Za-z0-9_$#]*", table_name):
                 table_name = table_name.upper()
@@ -550,7 +601,9 @@ class SqlAlchemyExplorer:
             }
         return {"tables": tables}
 
-    def _duckdb_catalog_metadata_sync(self, inspector: Any) -> dict[str, Any]:
+    def _duckdb_catalog_metadata_sync(
+        self, inspector: Any, name: str | None = None
+    ) -> dict[str, Any]:
         """Read DuckDB's native constraint catalog.
 
         ``duckdb-engine`` currently omits declared primary keys during
@@ -563,22 +616,30 @@ class SqlAlchemyExplorer:
 
         default_schema = inspector.default_schema_name or "main"
         effective_schema = self._schema or default_schema
-        table_names = inspector.get_table_names(schema=self._schema)
+        table_names = (
+            [name]
+            if name is not None
+            else inspector.get_table_names(schema=self._schema)
+        )
         tables: dict[str, Any] = {
             name: {"primary_key": [], "foreign_keys": [], "unique": []}
             for name in table_names
         }
+        params = {"schema_name": effective_schema}
+        table_filter = ""
+        if name is not None:
+            table_filter = " AND table_name = :table_name"
+            params["table_name"] = name
         statement = text(
             "SELECT table_name, constraint_type, constraint_column_names, "
             "referenced_table, referenced_column_names "
             "FROM duckdb_constraints() "
-            "WHERE schema_name = :schema_name "
-            "ORDER BY table_name, constraint_index"
+            "WHERE database_name = current_database() AND schema_name = :schema_name"
+            + table_filter
+            + " ORDER BY table_name, constraint_index"
         )
         with self._get_engine().connect() as connection:
-            rows = connection.execute(
-                statement, {"schema_name": effective_schema}
-            ).mappings()
+            rows = connection.execute(statement, params).mappings()
             for row in rows:
                 table_name = str(row["table_name"])
                 target = tables.get(table_name)
