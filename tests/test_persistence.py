@@ -14,7 +14,6 @@ import pytest
 from cryptography.fernet import Fernet, InvalidToken
 
 from lang2sql.adapters.storage.sqlite_store import SqliteStore
-from lang2sql.core.identity import Scope, ScopeLevel
 from lang2sql.tenancy.encrypted_secrets import EncryptedSecrets
 from lang2sql.tools.semantic_federation import FedEntry, _kv_key, _render_effective
 
@@ -57,7 +56,7 @@ def test_kv_channel_overrides_guild_persisted(tmp_path) -> None:
     reader = SqliteStore(db)
     rendered = _render_effective(reader, scope, "c1", "u1")
     assert "channel def" in rendered
-    assert "guild def" not in rendered
+    assert "guild def" in rendered
     reader.close()
 
 

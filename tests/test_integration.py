@@ -34,6 +34,9 @@ def test_v1_tools_registered():
     _, ctx = _ctx()
     names = {s.name for s in ctx.tools.specs()}
     assert names == {
+        "calendar_interval_sql",
+        "fixed_decimal_sql",
+        "integer_ratio_sql",
         "run_sql",
         "explore_schema",
         "enrich_schema",
@@ -46,11 +49,11 @@ def test_v1_tools_registered():
     }
 
 
-def test_run_sql_passes_gate_and_returns_rows():
+def test_run_sql_metadata_stub_fails_closed_without_statement_timeout():
     _, ctx = _ctx()
     res = asyncio.run(RunSQL().run({"sql": "SELECT * FROM orders", "limit": 10}, ctx))
-    assert not res.is_error
-    assert "row" in res.content.lower()
+    assert res.is_error
+    assert "query_timeout_unsupported" in res.content
 
 
 def test_run_sql_blocks_ddl():
@@ -62,7 +65,10 @@ def test_run_sql_blocks_ddl():
 def test_run_sql_tolerates_bad_limit():
     _, ctx = _ctx()
     res = asyncio.run(RunSQL().run({"sql": "SELECT 1", "limit": "demo"}, ctx))
-    assert not res.is_error  # malformed limit must not crash the tool
+    # A malformed limit still cannot crash the tool, but the metadata-only
+    # adapter must fail closed before execution because it cannot cancel SQL.
+    assert res.is_error
+    assert "query_timeout_unsupported" in res.content
 
 
 def test_explore_schema_batch_preserves_column_details_and_partial_results():

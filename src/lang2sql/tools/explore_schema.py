@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 _KV_PREFIX = "enriched_desc"
 
 
-def _apply_enrichment_cache(table: Table, ctx: "HarnessContext") -> Table:
+def _apply_enrichment_cache(table: Table, ctx: HarnessContext) -> Table:
     """Overlay KV-cached descriptions onto columns that lack one."""
     if ctx.store is None:
         return table
@@ -43,7 +43,29 @@ def _format_columns(table: Table, ctx: "HarnessContext") -> str:
         )
         or "(no columns)"
     )
-    return f"{table.qualified}\n{cols}"
+    constraints = []
+    if table.primary_key:
+        constraints.append("PRIMARY KEY (" + ", ".join(table.primary_key) + ")")
+    for fk in table.foreign_keys:
+        target = (
+            fk.referred_schema + "." if fk.referred_schema else ""
+        ) + fk.referred_table
+        constraints.append(
+            "FOREIGN KEY ("
+            + ", ".join(fk.columns)
+            + ") REFERENCES "
+            + target
+            + " ("
+            + ", ".join(fk.referred_columns)
+            + ")"
+        )
+    return "\n".join(
+        [
+            table.qualified + (" (view)" if table.kind == "view" else ""),
+            cols,
+            *constraints,
+        ]
+    )
 
 
 async def _list_tables(explorer: ExplorerPort, ctx: "HarnessContext") -> list[Table]:
@@ -150,8 +172,14 @@ class ExploreSchema:
         table = (args.get("table") or "").strip()
         if not table:
             tables = await _list_tables(explorer, ctx)
-            listed = "\n".join(f"- {t.qualified}" for t in tables) or "(no tables)"
-            return ToolResult(call_id="", content="Tables:\n" + listed)
+            names = (
+                "\n".join(
+                    f"- {t.qualified}" + (" [view]" if t.kind == "view" else "")
+                    for t in tables
+                )
+                or "(no tables or views)"
+            )
+            return ToolResult(call_id="", content="Tables:\n" + names)
 
         described = await explorer.describe_table(table)
         return ToolResult(
