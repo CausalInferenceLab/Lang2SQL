@@ -1,0 +1,1084 @@
+{
+  "name": "Lang2SQL SQLite 50+50",
+  "format_version": 1,
+  "baseline": {
+    "repository": "https://github.com/CausalInferenceLab/Lang2SQL",
+    "branch": "master",
+    "commit": "02b2b3f4264c982ca87b2e37f9a8c7ec697f7ab6"
+  },
+  "case_count": 100,
+  "protocol_review": {
+    "status": "합의 진행 중",
+    "agreed": [
+      "원격 master 기준 커밋에서 Lang2SQL 에이전트가 API 키로 gpt-6-luna 하나를 직접 호출한다.",
+      "BIRD Dev와 Spider 2.0-Lite SQLite에서 각각 50문항을 사용한다.",
+      "BIRD의 난이도는 simple 17개, moderate 17개, challenging 16개로 배정한다.",
+      "Spider의 이전 개발 문항도 후보에 포함한다.",
+      "BIRD의 공식 evidence와 Spider가 지정한 문서를 제공한다.",
+      "보조 모델 요청과 전송 재시도를 포함하여 문항당 8회, 전체 최대 800회로 제한한다.",
+      "사전 등록된 시맨틱 카탈로그와 Qdrant 스키마 검색을 사용하지 않는 SQLite 환경에서 기준 커밋의 기본 도구 12개를 Luna에 제공한다. 도구 이름은 evaluation.tool_binding에 기록한다.",
+      "문항마다 최종 제출한 SQL 하나만 채점한다. 중간 SQL이 정답이어도 최종 SQL이 틀리면 0점이다. 자연어 설명과 도구 호출 기록은 채점에서 제외한다.",
+      "BIRD는 공식 실행 정확도(EX)로 채점한다. Spider는 최종 SQL을 실행해 결과표를 CSV로 저장하고 공식 채점기로 비교한다. 각 데이터셋의 정답 수와 정답률을 50문항 기준으로 따로 보고한다.",
+      "설명을 곁들인 응답에서는 sql로 표시한 코드 블록 하나에서 최종 SQL을 추출한다."
+    ],
+    "pending": [
+      "현재 파일에 저장한 데이터 리비전과 최종 100개 ID, Spider 채점 열 검토 기준 및 DB 분포",
+      "SQL만 반환한 응답의 접수 방식, 전체·난이도별 추가 집계",
+      "최종 SQL 누락과 되묻기의 처리, API 장애 및 중단된 실행의 재개와 집계",
+      "추론 강도, 토큰 한도, Python·SQLite 환경, 동시 실행 수, 각 제한 시간과 재시도 조건"
+    ],
+    "note": "아래 세부 설정 중 pending에 해당하는 값은 검토용 제안이다. 사용자와 실험 기준을 모두 합의한 뒤 모델 실측을 시작한다."
+  },
+  "offline_verification": {
+    "bird": "11개 DB의 SHA-256을 대조했다. 기준 SQL 50개를 읽기 전용으로 실행해 모두 한 행 이상을 얻었다.",
+    "spider": "공식 채점 함수가 선택 문항의 정답 CSV 108개를 모두 정답으로 처리했다. 50문항 각각에 넣은 잘못된 결과표는 모두 0점이었다.",
+    "agent": "기준 제품 커밋에서 실제 100문항을 모의 응답으로 실행했다. 최종 SQL 접수, 도구 호출, 호출 상한, 전송 재시도, 읽기 전용 SQLite 실행 및 공식 결과 비교를 확인했다.",
+    "model_api_calls": 0
+  },
+  "evaluation": {
+    "agent_path": [
+      "ContextConcierge.build_context",
+      "agent_loop"
+    ],
+    "model": "gpt-6-luna",
+    "reasoning_effort": "none",
+    "max_output_tokens_per_call": 4096,
+    "api_base": "https://api.openai.com/v1",
+    "api_key_env": "OPENAI_API_KEY",
+    "model_fallback": false,
+    "tool_binding": {
+      "preloaded_semantic_catalog": false,
+      "qdrant_schema_search": false,
+      "advertised_names": [
+        "run_sql",
+        "calendar_interval_sql",
+        "fixed_decimal_sql",
+        "integer_ratio_sql",
+        "explore_schema",
+        "enrich_schema",
+        "org_setup",
+        "term_custom",
+        "ask_user",
+        "remember",
+        "ingest_doc",
+        "confirm_ingest"
+      ]
+    },
+    "api_call_budget": {
+      "per_case": 8,
+      "total": 800,
+      "count": "본 에이전트, 보조 도구, 전송 재시도가 공급자에 보내는 각 모델 요청을 1회로 센다. 다음 요청이 상한을 넘으면 보내지 않는다."
+    },
+    "session_scope": "case",
+    "database": "read-only SQLite",
+    "runtime": {
+      "python": "3.13.14",
+      "sqlite": "3.53.1",
+      "sqlite_utc_datetime": "2026-12-06 00:00:00",
+      "dependencies": {
+        "pandas": "2.3.3",
+        "numpy": "2.5.5",
+        "sqlalchemy": "2.0.50",
+        "aiohttp": "3.12.15"
+      },
+      "max_concurrent_cases": 4,
+      "api_timeout_seconds": 120,
+      "case_timeout_seconds": 480,
+      "sql_timeout_seconds": 30,
+      "final_result_row_limit": 100000,
+      "transport_retries": 1,
+      "retry_policy": "연결 오류, 시간 초과 또는 요청 빈도 제한(HTTP 429)이 발생하면 남은 문항 예산 안에서 같은 요청을 한 번 재시도한다. 공급자 클라이언트의 자동 재시도는 끈다."
+    },
+    "trajectories_per_case": 1,
+    "inputs": {
+      "bird_dev_sqlite": [
+        "question",
+        "evidence"
+      ],
+      "spider2_lite_sqlite": [
+        "question",
+        "지정된 external_knowledge 파일의 본문"
+      ],
+      "schema_access": "각 문항에 연결된 DB를 Lang2SQL 도구로 탐색한다.",
+      "references": "정답 SQL과 정답 결과표는 모델에 제공하지 않고 채점에만 사용한다."
+    },
+    "final_answer_instruction": "No follow-up user is available. Give the best supported answer for the question. Return your final answer as exactly one fenced SQL block containing a single read-only SQLite SELECT/WITH query. Exclude intermediate SQL.",
+    "scoring": {
+      "submission": "문항별 최종 응답에서 SQL 하나를 채점한다. 중간 SQL과 도구 호출 기록, 자연어 설명은 점수에서 제외한다.",
+      "bird_dev_sqlite": "같은 SQLite DB에서 최종 SQL과 기준 SQL을 실행한다. 두 결과의 행 집합이 같으면 정답이다. 열 순서는 유지하고 중복 행과 행 순서는 무시한다.",
+      "bird_ex_source": "https://github.com/AlibabaResearch/DAMO-ConvAI/blob/dec31ae335d7a5168ee17d5cc40c105e0da66d4e/bird/llm/src/evaluation.py",
+      "spider2_lite_sqlite": "최종 SQL을 SQLite에서 실행해 문항별 CSV로 저장한다. 고정한 Spider 2.0-Lite 공식 채점기의 exec_result 모드로 정답 CSV와 비교한다.",
+      "denominator": {
+        "bird_dev_sqlite": 50,
+        "spider2_lite_sqlite": 50,
+        "overall": 100
+      },
+      "report": "데이터셋별 정답 수와 정답률, 전체 정답 수와 정답률을 기록한다. BIRD는 난이도별 정답 수도 기록한다.",
+      "unsolved": "최종 SQL 누락, 되묻기, 잘못된 SQL, 모델의 호출 한도 소진은 해당 문항의 0점이다. 미실행·중단 또는 평가 자료 오류가 남으면 전체 정확도를 확정하지 않는다."
+    }
+  },
+  "bird_dev_sqlite": {
+    "dataset": "BIRD-SQL Dev (2025-11-06 correction)",
+    "upstream": "birdsql/bird_sql_dev_20251106",
+    "revision": "3c11fb193e5439b338e23677fa0aae11e8b85db9",
+    "file": "data/dev_20251106-00000-of-00001.json",
+    "source_url": "https://huggingface.co/datasets/birdsql/bird_sql_dev_20251106/resolve/3c11fb193e5439b338e23677fa0aae11e8b85db9/data/dev_20251106-00000-of-00001.json",
+    "sha256": "ffd8018378ddb1a8794753e0a31cfc81862ff7318a5184c22f3dc4ce03a03feb",
+    "population": 1534,
+    "seed": 20261206,
+    "selection_rule": [
+      "DB를 SHA-256(20261206:bird-db:{db_id})의 오름차순으로 정렬한다. 해시가 같으면 db_id순으로 정렬한다. 앞의 6개 DB에는 5문항씩, 나머지 5개 DB에는 4문항씩 배정한다.",
+      "각 DB에 세 난이도를 하나씩 배정한다. 같은 DB 순서로 남은 자리를 채운다. 추가 난이도는 simple, moderate, challenging 순으로 반복하고 다음 DB에서도 이 순서를 이어간다.",
+      "각 DB와 난이도 조합 안에서 SHA-256(20261206:bird:{question_id})가 작은 문항부터 뽑는다. question_id는 앞에 0을 붙이지 않은 십진수로 표기한다. 해시 입력은 UTF-8로 인코딩한다. 해시가 같으면 question_id가 작은 문항부터 뽑는다.",
+      "최종 목록을 question_id 오름차순으로 정렬한다."
+    ],
+    "difficulty_counts": {
+      "challenging": 16,
+      "simple": 17,
+      "moderate": 17
+    },
+    "db_difficulty_counts": {
+      "card_games": {
+        "simple": 2,
+        "moderate": 2,
+        "challenging": 1
+      },
+      "superhero": {
+        "simple": 2,
+        "moderate": 1,
+        "challenging": 2
+      },
+      "codebase_community": {
+        "simple": 1,
+        "moderate": 2,
+        "challenging": 2
+      },
+      "financial": {
+        "simple": 2,
+        "moderate": 2,
+        "challenging": 1
+      },
+      "student_club": {
+        "simple": 2,
+        "moderate": 1,
+        "challenging": 2
+      },
+      "debit_card_specializing": {
+        "simple": 1,
+        "moderate": 2,
+        "challenging": 2
+      },
+      "formula_1": {
+        "simple": 2,
+        "moderate": 1,
+        "challenging": 1
+      },
+      "european_football_2": {
+        "simple": 1,
+        "moderate": 2,
+        "challenging": 1
+      },
+      "toxicology": {
+        "simple": 1,
+        "moderate": 1,
+        "challenging": 2
+      },
+      "california_schools": {
+        "simple": 2,
+        "moderate": 1,
+        "challenging": 1
+      },
+      "thrombosis_prediction": {
+        "simple": 1,
+        "moderate": 2,
+        "challenging": 1
+      }
+    },
+    "nonempty_evidence_count": 47,
+    "cases": [
+      {
+        "question_id": 2,
+        "db_id": "california_schools",
+        "difficulty": "challenging"
+      },
+      {
+        "question_id": 22,
+        "db_id": "california_schools",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 26,
+        "db_id": "california_schools",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 84,
+        "db_id": "california_schools",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 110,
+        "db_id": "financial",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 120,
+        "db_id": "financial",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 148,
+        "db_id": "financial",
+        "difficulty": "challenging"
+      },
+      {
+        "question_id": 167,
+        "db_id": "financial",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 194,
+        "db_id": "financial",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 213,
+        "db_id": "toxicology",
+        "difficulty": "challenging"
+      },
+      {
+        "question_id": 290,
+        "db_id": "toxicology",
+        "difficulty": "challenging"
+      },
+      {
+        "question_id": 317,
+        "db_id": "toxicology",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 331,
+        "db_id": "toxicology",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 398,
+        "db_id": "card_games",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 446,
+        "db_id": "card_games",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 454,
+        "db_id": "card_games",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 479,
+        "db_id": "card_games",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 523,
+        "db_id": "card_games",
+        "difficulty": "challenging"
+      },
+      {
+        "question_id": 546,
+        "db_id": "codebase_community",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 586,
+        "db_id": "codebase_community",
+        "difficulty": "challenging"
+      },
+      {
+        "question_id": 634,
+        "db_id": "codebase_community",
+        "difficulty": "challenging"
+      },
+      {
+        "question_id": 683,
+        "db_id": "codebase_community",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 694,
+        "db_id": "codebase_community",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 744,
+        "db_id": "superhero",
+        "difficulty": "challenging"
+      },
+      {
+        "question_id": 753,
+        "db_id": "superhero",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 775,
+        "db_id": "superhero",
+        "difficulty": "challenging"
+      },
+      {
+        "question_id": 777,
+        "db_id": "superhero",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 816,
+        "db_id": "superhero",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 897,
+        "db_id": "formula_1",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 921,
+        "db_id": "formula_1",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 999,
+        "db_id": "formula_1",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 1014,
+        "db_id": "formula_1",
+        "difficulty": "challenging"
+      },
+      {
+        "question_id": 1032,
+        "db_id": "european_football_2",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 1034,
+        "db_id": "european_football_2",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 1047,
+        "db_id": "european_football_2",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 1071,
+        "db_id": "european_football_2",
+        "difficulty": "challenging"
+      },
+      {
+        "question_id": 1179,
+        "db_id": "thrombosis_prediction",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 1219,
+        "db_id": "thrombosis_prediction",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 1268,
+        "db_id": "thrombosis_prediction",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 1295,
+        "db_id": "thrombosis_prediction",
+        "difficulty": "challenging"
+      },
+      {
+        "question_id": 1331,
+        "db_id": "student_club",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 1357,
+        "db_id": "student_club",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 1359,
+        "db_id": "student_club",
+        "difficulty": "challenging"
+      },
+      {
+        "question_id": 1435,
+        "db_id": "student_club",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 1464,
+        "db_id": "student_club",
+        "difficulty": "challenging"
+      },
+      {
+        "question_id": 1482,
+        "db_id": "debit_card_specializing",
+        "difficulty": "challenging"
+      },
+      {
+        "question_id": 1506,
+        "db_id": "debit_card_specializing",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 1520,
+        "db_id": "debit_card_specializing",
+        "difficulty": "moderate"
+      },
+      {
+        "question_id": 1524,
+        "db_id": "debit_card_specializing",
+        "difficulty": "simple"
+      },
+      {
+        "question_id": 1526,
+        "db_id": "debit_card_specializing",
+        "difficulty": "challenging"
+      }
+    ],
+    "database_archive": {
+      "url": "https://bird-bench.oss-cn-beijing.aliyuncs.com/dev.zip",
+      "member": "dev_20240627/dev_databases.zip",
+      "sha256": "8132aacfe61ecec7198a62e93cb8512dac89b1d6b9922fe3c7bb94b13f317d8f"
+    },
+    "database_sha256": {
+      "california_schools": "986817d793479801ed55133e55aa27e335422c0cd3866b54a3d6317b7c5f09c1",
+      "card_games": "c98bdb57fe7474da798b407785544b9af0daaad5d61fd21e2a73309493bc1227",
+      "codebase_community": "92101be6d2a9f6adceea59d38f6d1c556087f9eea1432432a21268cb1348036d",
+      "debit_card_specializing": "b3d149ad05746dbbe5116e229e17e18f09c39db43cf117d9ef3441753608b691",
+      "european_football_2": "e4d361dbeec6591a4b315877c0c481da05c8ff5a3d389b34d6e17b6f15bee4e0",
+      "financial": "d15d89cdb068a202b6f2b99342af44dffc1d52545b39ceaf62efdc0ba570101e",
+      "formula_1": "17185981cd747f6cdc374cb02a6096db3130e6ec2ddc582fe1686a28fb4c4c8a",
+      "student_club": "eb89bcfe97eefa386a27904ec5aa15159811a7eac894ec659a36e48fa9f76b77",
+      "superhero": "75e94a2c3236ee3bb2c01fb97a1c4b4c1c269bcefd4eab1d04be323d2d0825b1",
+      "thrombosis_prediction": "e7e16d74b4731b4b8d33fdbe8c29cd5622620788ce8d1f335631f65fc7cf1db9",
+      "toxicology": "f5fa7f21af1ad878ff8fef1b0582b8cb2d7ed63dbac65ff16d2ba05667650c5b"
+    }
+  },
+  "spider2_lite_sqlite": {
+    "dataset": "Spider 2.0-Lite SQLite",
+    "source_manifest": "https://github.com/CausalInferenceLab/Lang2SQL/blob/561862257dfb5c614d56349288b4c7a24bf42b63/bench/accuracy/spider2-manifest.json",
+    "source_manifest_sha256": "2383837d49bc0085d0543840efee195505cb94c39e5374e8069c8f5513ecc4a0",
+    "upstream_commit": "cafb867313aab4e674652054198f383cf4018943",
+    "question_file_sha256": "4ba48916576fbd60311a2478c6d4550b5d8cf3fcbc512457ea493b5941ca009d",
+    "evaluator_sha256": "e93624e4ffa00e51c67bdee1d9e42b534630087cb453270c0dedc0c73e618480",
+    "gold_config_sha256": "5113ddaea6107492c08a898241a9f69ec99b03bc60d014e9f0b12ec59fa28970",
+    "seed": 20261206,
+    "eligibility": {
+      "all_reference_columns": [
+        "원본 목록의 SQLite 135문항을 검토한다. 각 문항의 공식 정답 CSV 파일을 파일 이름의 오름차순으로 정렬한다.",
+        "공식 채점 설정의 condition_cols가 비어 있으면 모든 열을 비교한다. 정수 목록은 각 정답 CSV에 똑같이 적용한다. 중첩 목록은 정렬한 CSV 순서에 맞춰 파일별로 적용한다. 열 번호는 0부터 센다.",
+        "모든 정답 CSV에서 채점 대상으로 지정된 열이 실제 전체 열을 포괄하는 문항을 후보에 넣는다."
+      ],
+      "include_after_review": {
+        "local002": "최종 결과인 네 이동평균의 합을 비교한다.",
+        "local026": "한 오버에서 가장 많은 점수를 내준 세 볼러의 이름과 해당 경기 ID를 비교한다.",
+        "local035": "질문에서 요구한 두 도시의 이름을 비교한다.",
+        "local335": "질문에서 요구한 다섯 컨스트럭터의 이름을 비교한다."
+      },
+      "exclude_after_review": {
+        "local131": "공식 채점은 스타일 이름과 선호 순위별 횟수 외에 StyleID도 요구한다.",
+        "local209": "공식 채점은 매장과 배송 비율 외에 배송 완료 건수도 요구한다.",
+        "local331": "한 세션에서 시각이 같은 이벤트의 선후 관계에 따라 방문 빈도가 달라진다."
+      }
+    },
+    "selection_algorithm": [
+      "전체 열 기준에 해당하는 문항에 include_after_review의 문항을 더한 뒤 exclude_after_review의 문항을 제외한다.",
+      "후보가 있는 DB마다 한 문항씩 배정한다. 추가 배정은 라운드마다 후보가 남은 DB당 한 문항으로 제한한다. 각 라운드에서는 남은 후보가 많은 DB부터 배정한다. 후보 수가 같으면 SHA-256({seed}:db:{db}) 오름차순으로, 해시도 같으면 db 오름차순으로 배정한다. 총 50문항이 되면 배정을 마친다.",
+      "attempt를 0에서 시작한다. 각 DB 안에서 SHA-256({seed}:{attempt}:{instance_id})가 작은 문항부터 배정된 수만큼 뽑는다. 해시 입력은 UTF-8로 인코딩한다. 해시가 같으면 instance_id순으로 정렬한다.",
+      "external_knowledge가 지정된 문항이 정확히 5개이면 목록을 확정한다. 그 외에는 attempt를 1 늘려 다시 뽑는다. 최종 목록은 instance_id순으로 정렬한다."
+    ],
+    "selected_attempt": 12,
+    "distribution": {
+      "source_count": 135,
+      "source_db_count": 30,
+      "all_reference_columns_count": 89,
+      "eligible_count": 90,
+      "db_count": 24,
+      "selected_count": 50,
+      "external_document_count": 5,
+      "db_with_one_case": 3,
+      "db_with_two_cases": 16,
+      "db_with_three_cases": 5,
+      "db_without_eligible_cases": [
+        "AdventureWorks",
+        "BowlingLeague",
+        "delivery_center",
+        "electronic_sales",
+        "music",
+        "school_scheduling"
+      ],
+      "by_db": {
+        "Airlines": {
+          "pool": 2,
+          "selected": 2,
+          "selected_with_document": 2
+        },
+        "Baseball": {
+          "pool": 1,
+          "selected": 1,
+          "selected_with_document": 0
+        },
+        "Brazilian_E_Commerce": {
+          "pool": 4,
+          "selected": 2,
+          "selected_with_document": 1
+        },
+        "California_Traffic_Collision": {
+          "pool": 3,
+          "selected": 2,
+          "selected_with_document": 0
+        },
+        "Db-IMDB": {
+          "pool": 4,
+          "selected": 2,
+          "selected_with_document": 0
+        },
+        "EU_soccer": {
+          "pool": 3,
+          "selected": 2,
+          "selected_with_document": 0
+        },
+        "E_commerce": {
+          "pool": 1,
+          "selected": 1,
+          "selected_with_document": 0
+        },
+        "EntertainmentAgency": {
+          "pool": 2,
+          "selected": 2,
+          "selected_with_document": 0
+        },
+        "IPL": {
+          "pool": 7,
+          "selected": 3,
+          "selected_with_document": 0
+        },
+        "Pagila": {
+          "pool": 2,
+          "selected": 2,
+          "selected_with_document": 0
+        },
+        "WWE": {
+          "pool": 1,
+          "selected": 1,
+          "selected_with_document": 0
+        },
+        "bank_sales_trading": {
+          "pool": 5,
+          "selected": 2,
+          "selected_with_document": 0
+        },
+        "chinook": {
+          "pool": 3,
+          "selected": 2,
+          "selected_with_document": 0
+        },
+        "city_legislation": {
+          "pool": 8,
+          "selected": 3,
+          "selected_with_document": 0
+        },
+        "complex_oracle": {
+          "pool": 3,
+          "selected": 2,
+          "selected_with_document": 1
+        },
+        "education_business": {
+          "pool": 5,
+          "selected": 2,
+          "selected_with_document": 0
+        },
+        "f1": {
+          "pool": 8,
+          "selected": 3,
+          "selected_with_document": 0
+        },
+        "imdb_movies": {
+          "pool": 2,
+          "selected": 2,
+          "selected_with_document": 0
+        },
+        "log": {
+          "pool": 4,
+          "selected": 2,
+          "selected_with_document": 0
+        },
+        "modern_data": {
+          "pool": 5,
+          "selected": 3,
+          "selected_with_document": 0
+        },
+        "northwind": {
+          "pool": 2,
+          "selected": 2,
+          "selected_with_document": 0
+        },
+        "oracle_sql": {
+          "pool": 7,
+          "selected": 3,
+          "selected_with_document": 1
+        },
+        "sqlite-sakila": {
+          "pool": 5,
+          "selected": 2,
+          "selected_with_document": 0
+        },
+        "stacking": {
+          "pool": 3,
+          "selected": 2,
+          "selected_with_document": 0
+        }
+      }
+    },
+    "cases": [
+      {
+        "instance_id": "local002",
+        "db": "E_commerce",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local007",
+        "db": "Baseball",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local009",
+        "db": "Airlines",
+        "external_knowledge": "haversine_formula.md",
+        "document_sha256": "5205954f1ca74ed724d121772e2bf4bc86c2cfc163f6e3fdd6afeec79c33ffec"
+      },
+      {
+        "instance_id": "local010",
+        "db": "Airlines",
+        "external_knowledge": "haversine_formula.md",
+        "document_sha256": "5205954f1ca74ed724d121772e2bf4bc86c2cfc163f6e3fdd6afeec79c33ffec"
+      },
+      {
+        "instance_id": "local015",
+        "db": "California_Traffic_Collision",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local017",
+        "db": "California_Traffic_Collision",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local019",
+        "db": "WWE",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local021",
+        "db": "IPL",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local024",
+        "db": "IPL",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local026",
+        "db": "IPL",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local034",
+        "db": "Brazilian_E_Commerce",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local035",
+        "db": "Brazilian_E_Commerce",
+        "external_knowledge": "spherical_law.md",
+        "document_sha256": "214e4074f9f55fd1794903cfa256b9b7d7bdba1dba2e4eb6eb6acca4f08a630e"
+      },
+      {
+        "instance_id": "local038",
+        "db": "Pagila",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local039",
+        "db": "Pagila",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local041",
+        "db": "modern_data",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local050",
+        "db": "complex_oracle",
+        "external_knowledge": "projection_calculation.md",
+        "document_sha256": "5d4291081fdf5cafeb30c6d8bbad32c85ebdc807c717e95cb30b6b240622b5aa"
+      },
+      {
+        "instance_id": "local054",
+        "db": "chinook",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local066",
+        "db": "modern_data",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local067",
+        "db": "complex_oracle",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local071",
+        "db": "city_legislation",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local072",
+        "db": "city_legislation",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local081",
+        "db": "northwind",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local085",
+        "db": "northwind",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local099",
+        "db": "Db-IMDB",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local100",
+        "db": "Db-IMDB",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local114",
+        "db": "education_business",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local132",
+        "db": "EntertainmentAgency",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local133",
+        "db": "EntertainmentAgency",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local152",
+        "db": "imdb_movies",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local163",
+        "db": "education_business",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local169",
+        "db": "city_legislation",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local193",
+        "db": "sqlite-sakila",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local195",
+        "db": "sqlite-sakila",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local198",
+        "db": "chinook",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local201",
+        "db": "modern_data",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local218",
+        "db": "EU_soccer",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local221",
+        "db": "EU_soccer",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local230",
+        "db": "imdb_movies",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local262",
+        "db": "stacking",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local263",
+        "db": "stacking",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local272",
+        "db": "oracle_sql",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local274",
+        "db": "oracle_sql",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local277",
+        "db": "oracle_sql",
+        "external_knowledge": "calculation_method.md",
+        "document_sha256": "dfe12121ce38a8a38c62c3480dc0fadeafcbe134d5bf6f3f6eda216e1b1677de"
+      },
+      {
+        "instance_id": "local284",
+        "db": "bank_sales_trading",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local297",
+        "db": "bank_sales_trading",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local330",
+        "db": "log",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local335",
+        "db": "f1",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local354",
+        "db": "f1",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local355",
+        "db": "f1",
+        "external_knowledge": null,
+        "document_sha256": null
+      },
+      {
+        "instance_id": "local360",
+        "db": "log",
+        "external_knowledge": null,
+        "document_sha256": null
+      }
+    ],
+    "database_sha256": {
+      "Airlines": "83dd643367785c6b38b5379eecaf2c37128babac96805a48362783ff0cafc0a1",
+      "Baseball": "4784826541ea40d76dd9c2da2812e189ec351ca79e2738916da5587b465341cd",
+      "Brazilian_E_Commerce": "96d1becb02714d76ef1a728d8ca0de33e52acead1668abd5f7d8a73a45f6d0f3",
+      "California_Traffic_Collision": "14ace2b5213306081611b24647fe70778426bbcb0d5b30e85beb0386ffcf1020",
+      "Db-IMDB": "34b043fffa7e10a152c8d1536bb54e5365df102ac9d8c09d4549ef0d9ef6aadf",
+      "EU_soccer": "b4ebd079625bb9cd20437eaae1ccd0fc82f0f390567cfe3ee1df78fa08ad5f9a",
+      "E_commerce": "49446afd935721ee12fc95316fbee9666a3e1bd4872dfa194fe4625d6762a81a",
+      "EntertainmentAgency": "24237bd0232f4b542b3e5c0417c9890c1d02ae8e2434253af58528e517a0fd07",
+      "IPL": "bf5ddbf887bbf992a091ef31ee681b9339ba716c327263fce0f3b4da924f22c1",
+      "Pagila": "dbca3837b9965d75fbc2b4af1b2daec57d841f95942e656cea44db997e05da88",
+      "WWE": "5e21654b3ea344583c921864c499ea984e66fb46579f7d4e74f531d0f415a52a",
+      "bank_sales_trading": "10c8b8136486902a19c3f974f210e9fb7c8f98918ae0313114c720219b02e18c",
+      "chinook": "d6c11e2ccda2a36883af57f031f76fbd55e247f3be1710c4c8aaa72ec06a18cb",
+      "city_legislation": "6a9714f9fe11676691c38bb6e2cd048ab877415d28c358a2647ff1b8b8bfe763",
+      "complex_oracle": "2244dbd99d5205941353024332eb62b1754d3383bcd7c8c20361344d736be00c",
+      "education_business": "d3498b07f44a4ac1757798d70f4cac7c44d16082c0608c58a74d5aa0d6d058f9",
+      "f1": "35ad3b824678e8435bde02f14bcd554630792874749fdd59fe9ca1385234ce23",
+      "imdb_movies": "175c1da2deb00fe28d70608f7839aea5abc214dca15bb3e8622c9b7258c25b9e",
+      "log": "800191cd5ba91dcaebb427bb9313dc5bef1571b848b597508f15372e77c2dbd8",
+      "modern_data": "d4910db155d7be8070d14cab6e44862d0fa74d71e6588d114c4bacb4225942e4",
+      "northwind": "80a1d9591da7aeaaa439ba0002023d5ab69d3f15a3d8b2ac9389dfd30543c1e7",
+      "oracle_sql": "ace68ede8f7fddc523d522e938ccfeee1f54c11888fd2c956ebc27892fc595fe",
+      "sqlite-sakila": "dbca3837b9965d75fbc2b4af1b2daec57d841f95942e656cea44db997e05da88",
+      "stacking": "eb683890921eb597f176692fe6ac9fb544dde3fd78084d019bf82cd0e6efe780"
+    },
+    "gold_sha256": {
+      "local002_a.csv": "97eb32859e39d7ee65b2a7501b157e1cd67fe932d58d2c5b931c3442d6a0afbc",
+      "local002_b.csv": "d1382f9c7802b5d2e55c3c3431322df282f4059d352ef588bdb70ec076d61879",
+      "local002_c.csv": "9deb74fe0ac8eb52df9ebe72260aa5b12c3f574e1858c843b91234f8d92c0cf9",
+      "local007_a.csv": "609e283f72faa732d8c9bb3041aa570361e8fc1e2949dad6d2624eee4fe1f582",
+      "local007_b.csv": "187376265d7f3ec19f2361f9aa4a29ebdfef55b93ce382d22da635cb84b2a5ac",
+      "local007_c.csv": "d30d2306cd25071c6435fc31baf736057c1339f2aa2927ba43eaf85894553a3e",
+      "local009_a.csv": "55d99171b807ec637db5e5537862c0a95e7c80e6ff9141ff0954903114bee214",
+      "local010.csv": "109bc4ccdeaaccb405d52e5db6fbe1831b5cede629b5aafce07b1f5a4be8c623",
+      "local015_a.csv": "1d0afabe2283a59d441749067202ebcd70738034bd51d5e594675912f1a65106",
+      "local015_b.csv": "6d2f13248ceed54c99e70aae4c036a3886505ef8317f01cd84581180755d209e",
+      "local015_c.csv": "97b0b536c43f4dd48a36cced476efd98a469d2c5dd0950dbaab29924e7a7b31c",
+      "local015_d.csv": "56f7cfa3c4a037c1c333de502d69d6c916da6014cff549996b09ecc3a89503bd",
+      "local015_e.csv": "a39ca5bb24cf3c1856102f53125f56c8fe686bc137b7402caaaac932e4a0d78f",
+      "local017_a.csv": "51256921f42d6e90afd3d2c173c6c41f78edae73dd08c3db89f4b058d6ccac6b",
+      "local017_b.csv": "93766776794bd5ae3f393b387b3e96ec4607d1a1b51cbc8efde4ceed137cf1a5",
+      "local019_a.csv": "6094d8e25f80e75f1c7b91b27d5943e71eb63acd8407c0e7165644787b77cbbd",
+      "local019_b.csv": "5a3e07334d13b00ed6b6f0b6ead9542dac5da69a4320e71d942235514a3fb231",
+      "local021_a.csv": "0936bacb011189be56c7b695bf624d8ec171e453a34fa6e0ab8817b8fe508caa",
+      "local024_a.csv": "8699022579239fad51d09ef039352855312af9f0a6a8d3737c39b60158d0e053",
+      "local024_b.csv": "1022178fcdafb1c112bd8770b884ca39f554f50586ac0002e420bf6430d3d24d",
+      "local026_a.csv": "8b0566d063be61514dd41fd6c20b7f872677ef6e9b74a1959a930c344e73e6ab",
+      "local034_a.csv": "1090ffc6a0c35bf35d9295d47914234c997e7309397238747977b6dad213855d",
+      "local034_b.csv": "5e5b95c5964a0760c48d12c6e64a42e89a6671042665fa0fa2afdd98df142f07",
+      "local035_a.csv": "710eb0aea469add745f72f1f4b5b568cb0c84c4507a61a3930b70d54d7e7f47a",
+      "local035_b.csv": "6ae7a8e32f25813841a79ca35376928d094f10ce1a532e2a1f23e4d9ef1b7fd9",
+      "local035_c.csv": "2381226b424af0f88ab4c493dd201ee5f059d86ea5c9605ecd0f2035c97976d9",
+      "local038_a.csv": "ee3a29f76657fdbc0ac015d17a647bcead7f7edbf2bc9ecfdd33238c4dc16a52",
+      "local038_b.csv": "7a92c8c4d7b6aedd050aabb1bcfe26348038cfc3429e99ff2e1168e0f5d75d09",
+      "local039_a.csv": "ab6af5a1dc6c24ddae09852a5538b7552f5c153eab566e861fe8276c6dcef087",
+      "local039_b.csv": "cd3cbdb9528d7a50197836db8f6abb45ab59241d6bf8035915fba312c52fc892",
+      "local041_a.csv": "4b61532d00887c35ce49c293e9a8cdbedf93da39ae84139a3744a07b1a551144",
+      "local041_b.csv": "2dd088064fc0b86e4deaf8356aa902d290321b5de6fbecb737e0c6da9660f30d",
+      "local050_a.csv": "58dfb380fd1b78d1ffdcdd41136ee6d29f5fe878497fd8c447a5643a945bbf42",
+      "local050_b.csv": "2be2c502211501cac9fe28882a163b8e8e0ada559e88df12d84279f960c98508",
+      "local050_c.csv": "c02d70fd6770f3b8b7c7400017f9de5fe4a3d98d5bcff5d23bb855bd34e8193c",
+      "local054_a.csv": "6b684a3248c29aa8a29dc465edb8521463c3f0bd5e069df6e1f8a9e1df602333",
+      "local066_a.csv": "c1899edc643a416e7b90e8d7d78b8bf46661e9eeb3a87e7d8bad6b9d547cda2b",
+      "local066_b.csv": "cab923a50ec2151f75792452874ef2e7fae3ee533a07e8f8725fd6355762f585",
+      "local066_c.csv": "6551bf0440d4bc3e41c471f6dc247f300f93b0fd2b5fd4a8308bdf96e18dbee7",
+      "local067_a.csv": "34477c4b74140e991f932a86b10e3ae6cace0a425a4efe9480d2d52ded344180",
+      "local067_b.csv": "c6b945e3fc178475ac8c6440ff33ab4a33578dcf1187f79ba7c2a577f17ce7e8",
+      "local071_a.csv": "ebeaefb552dd18841ab1d63602ffbba67a1b679722fb7bf86f4aad05d115ea29",
+      "local071_b.csv": "e73ef52d22cfc7eb7dc76c959cf4d6f11079a1d186fb1f3346bbdb2ec61efaa8",
+      "local072_a.csv": "ecc11366f1a4997612ef7479d4e9caafb76e7be0dfcfcab22031ad044da9306d",
+      "local072_b.csv": "c81babd9f76614a1be3de6c6f3ed4c8fef6372d5bb2dd1b7051d2a321ba2aa11",
+      "local072_c.csv": "89eaf8f0fd5d63f525f91be9e73172b413e38adf162414c10f23236601fca705",
+      "local072_d.csv": "5460e077fca890a7547af80ef5728caee0b1396a3c68aa35c1319707a7e7f260",
+      "local081_a.csv": "9da7d88a04332b1b3fe6e84984e5d438fc2259026c92f0a617cd5b288c8b5981",
+      "local085_a.csv": "53a8a772d4f1a25a2e35e0865d80126c51742dbef3183827cc27a9d6215b0401",
+      "local099_a.csv": "bec10511e51815d3a874d90ce4a83af43396138460f02d4e36d0b0880fa03724",
+      "local099_b.csv": "fbdca4cd81c62b3d93bc93eb215520d892ba4c290751919f20dd71418ce6a7e4",
+      "local100_a.csv": "1c65e8f88161a7f86810c6f4669588ca1d3ef321674341c8a11979c489cf692d",
+      "local114_a.csv": "c4eba509d8d4e214612b9aae8609c827bb9793033fd59476bb3bf9dd544292e6",
+      "local114_b.csv": "cdf83c7802e33dc16972004c48b85278cf9ce0982a6d8598128e7a26c3620f26",
+      "local114_c.csv": "ccca70934b3f6835751ed0fc72152b256b4a001fae72b7123ca9ec133dce5933",
+      "local114_d.csv": "fe4c1be98c7516d2acb92725459fea2db06b1ce92df4ecbef82e86aaaa2dadab",
+      "local114_e.csv": "4f2c92129c6e8a85e9887d70f62135ebda47aa7cf25314cfeb5a3b08973243ea",
+      "local132_a.csv": "ce397426bf6cb0280cfcc1abc74a4b64e4048568ee9a2d878ef296a4e41576e6",
+      "local133_a.csv": "000b2e5e4f3ce526d4a442dc28d1f792576eed5943ec7416dd5fd43265769b11",
+      "local133_b.csv": "24371a161c1a35386116dde49c31ceec123ed2d3abc8aaa411d6ad98d31b53c1",
+      "local152_a.csv": "ccc36f93451600109f70423f3f2b22c59efc2aeec4481a34c40c6cd03762ec35",
+      "local163_a.csv": "96ea14d9b3d8f61947989d5dc62c696eb15425dd86efc3290239b703bf99d506",
+      "local169_a.csv": "b3dec45955dc3e802667d623e072f56cf164bd5aa3ef7488e4126dff07887437",
+      "local169_b.csv": "a7f5b51992d6a1f5ac5aafc37a89b9d77b5a04d459cb7ca450e0f5777dc6c2ee",
+      "local169_c.csv": "1a36de9147b3b3ca4d39f111e15401ab332d343784744e4400e0c44768dea798",
+      "local169_d.csv": "5220ca53e1d1d4f299f003c98c0d3d0f6beaa89a19648cb5be05f8c4979b24ee",
+      "local193_a.csv": "15bf368dd71c4ca644d590268b57fe2fe1d080e26ededbf3de3fd3985ea355c2",
+      "local195_a.csv": "6d010cf196c1cf9df4dbc8c5a5ef43c512870ac233c91264a28eaea8d4c46e2d",
+      "local195_b.csv": "c948a0a429525ba0ff477d20448dc822c854ba9a5130dc2a2e1ba45036a1cacf",
+      "local195_c.csv": "3f35e382a09418f07f0c5afc5079b8b8fb7caa85215659fdec8f75fd52ca222e",
+      "local198_a.csv": "1e552fd1326323711ba031bae7fd1a9c2bc4b6b45404916a7066532bc29fd86a",
+      "local201_a.csv": "080af4ed42042e04fe32a13854213d666382484739a9b353c0ae16295fc9fa87",
+      "local201_b.csv": "839abb14e25553a9f02394bc3ba35c53e528435fdef74dd9ba09acf20e5f7c91",
+      "local218_a.csv": "59aaf31f0bdc6f4d891251e969ae5dcb0733b2f027bea6a6e02b8922b57e7a57",
+      "local221_a.csv": "12397cf2182c3d6fabc5fa3c5d1e1b72abfee48e5852eaaa7f6cc94dc113acdf",
+      "local230_a.csv": "fa93c03d618f3be4b3046f38c93489b6c5511ced7796b4cc23ae9531d2538234",
+      "local262_a.csv": "0b6ba8593e65101190910b92c997f428d2b21983812c653bd93523f744275518",
+      "local263_a.csv": "af3936a3f06d0148c560a6781446bd98c758195d8c61cc2976b74435928f594e",
+      "local272_a.csv": "674a1e63a234810e0cedd5cb866b94177232be38c05e636bb08ef0a4756c8f01",
+      "local274_a.csv": "83d9b383b5f3db1b6d1880a91dde84a7c198d27bb34f5ad70078aa34a426c310",
+      "local274_b.csv": "bac6a3a31918621fb89e8c4c09b58001e81ad8257195ecab138f4eb20e4ba254",
+      "local277_a.csv": "ec9a93c0d9df1bf97e71c07f51281bc51c94c8bdc3b3468321f18386beb03d28",
+      "local277_b.csv": "bb0393ebfe836fec7f6382b8c60f173081aee06706de5f808738e58ef74d14ed",
+      "local277_c.csv": "474344a708d34dfb21b540c0b9c37b566d7dc3e716efae55e40dad2a42f8a141",
+      "local284_a.csv": "8061781ca5afac30250858521ec1bf3535936424d2ca8ac9214e2b1b003d3d8b",
+      "local284_b.csv": "d74c6fe8cba88dc43de32cab40d95d197cae6592df11284ebcb593caffe37aae",
+      "local297_a.csv": "4a37f869a34af47d766efaac9b2909c7d736bd35f6c18e41ed207ce5b3f0c260",
+      "local297_b.csv": "5ec5763867426b0b6cf21c0d707e69bbd2f11ef80e14eb0f4cce29d4479669c8",
+      "local330_a.csv": "156777b4eeec05777e4760c0a8cf5a90e7e9f5db5df87b6db215f36f6ca722b5",
+      "local330_b.csv": "02dcc9b52e11b4a342941f97c775481b080e740222d797547408decb5ee9ae1f",
+      "local330_c.csv": "9ebe76a500091818cf5ba1540ea8c7f7b01b95f01d6edc4dcfb7739130677571",
+      "local335_a.csv": "f5e97947e8060cf4719a2cd9d31f3b40b83d2e96608965de754360b6b415331d",
+      "local354_a.csv": "a7a64d27016f986a8e8147b7c9d3a223b8f4082ea600ced8e5556e9080bdc2f3",
+      "local354_b.csv": "47de60a37350b531c54141ab5c1f46c294f2548fd6ef066ba2dbaf6f3f0802d0",
+      "local354_c.csv": "b846ff6920213823d198c67e147fbc7e3dd9924b951b47a3fdc1c9178dab4db0",
+      "local354_d.csv": "3672e9edce01bc9365f9fdef6ff15b4e94229c86f666a6a2686f241c7f25e931",
+      "local354_e.csv": "d64bc9fa961ed98903c44ab63a73335502f3708fed027e618d35171c088210f3",
+      "local354_f.csv": "f3f2f1c0d9f0cf62a1b62770172eae26df2c961e190a5ed400dc83a48c53aae6",
+      "local354_g.csv": "8f9205af30974a993814edd1cccf5bdcd966a0641a0fc779246ed08beb457846",
+      "local354_h.csv": "a4650a35efeaa4abf6142031a5cadf3dbee302a2abc232e8bb111d40fb6c89a8",
+      "local355_a.csv": "b6791e332962e204bca0fb65dc5cc521772bd22ed4bd2c9e0dd1436c5cf91bb6",
+      "local355_b.csv": "45a67bcdebf25080c908c0449493e2ba503b7dd3168a17736629950d93a0fc83",
+      "local355_c.csv": "3b325c85166cd828601d40d98fbcb5a8b9ad301a8205c4f249cadd007c81f471",
+      "local355_d.csv": "8c0297b41ffdac464accf4ca3dfafdba1caf68861fcf75545c6f1780649a1d44",
+      "local355_e.csv": "5edac8923a319e1630ddb13b8b0a50660363739a9c8f874adfc1be98242ec83f",
+      "local360_a.csv": "de935d70c61b69e9bb632db32d60e07543447126a30f738eb52b4433dbbeff8d",
+      "local360_b.csv": "e2764c72c8aabc4430bb46ffc6c873f09408a758dbc757d87c6a1aea2d26a371",
+      "local360_c.csv": "1b8a564021b0ccd7f0aba665f54bea7f01c17aa48a8d4a2cd920ac12e0e8bf8f"
+    }
+  }
+}
