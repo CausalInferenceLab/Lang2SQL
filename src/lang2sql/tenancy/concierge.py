@@ -12,9 +12,14 @@ ctor so tests (and v1.5 swaps) need no network and no globals.
 
 from __future__ import annotations
 
+import logging
 import os
 
-from ..adapters.db.factory import build_explorer, explorer_from_env
+from ..adapters.db.factory import (
+    build_explorer,
+    canonicalize_connection,
+    explorer_from_env,
+)
 from ..adapters.db.postgres_explorer import PostgresExplorer
 from ..adapters.llm.fake import FakeLLM
 from ..adapters.llm.openai_ import OpenAILLM
@@ -38,6 +43,7 @@ from ..semantic.catalog import (
     ConnectionBinding,
     SemanticCatalog,
 )
+from ..semantic.onboarding import build_catalog
 from ..semantic.service import SemanticService
 from ..semantic.shortlist import build_attention_envelope
 from ..tools import build_default_tools
@@ -46,6 +52,14 @@ from .encrypted_secrets import EncryptedSecrets
 from .schema_search import register_schema_search
 
 # DSN used for the V1 explorer stub when a scope has registered none yet.
+logger = logging.getLogger(__name__)
+_CONNECTION_KEYS = {
+    "db_dsn",
+    "db_extras.d1_token",
+    CATALOG_KEY,
+    CONNECTION_BINDING_KEY,
+    CONNECTION_GENERATION_KEY,
+}
 _DEFAULT_DSN = "postgresql://stub/v1"
 _AUTO_METADATA_ENRICH_MODES = {"auto", "metadata", "llm"}
 
@@ -168,6 +182,7 @@ class ContextConcierge:
         extras: dict[str, str],
         catalog: SemanticCatalog,
         expected_generation: int,
+        expected_snapshot: dict[str, str] | None = None,
     ) -> ConnectionBinding:
         """Atomically activate credentials and their matching semantic catalog.
 
@@ -183,6 +198,12 @@ class ContextConcierge:
         source_id = encrypted_secrets.source_identity(scope, dsn, extras)
 
         def build_upserts(generation: int) -> dict[str, str]:
+            if (
+                expected_snapshot is not None
+                and self._store.kv_get_many(scope, _CONNECTION_KEYS)
+                != expected_snapshot
+            ):
+                raise RuntimeError("stored connection changed during migration")
             catalog.source_id = source_id
             catalog.connection_generation = generation
             binding = ConnectionBinding(
@@ -216,20 +237,55 @@ class ContextConcierge:
             managed_credentials=True,
         )
 
+    def _decode_connection(
+        self, snapshot: dict[str, str]
+    ) -> tuple[str, dict[str, str]]:
+        if not isinstance(self._secrets, EncryptedSecrets):
+            raise RuntimeError("stored connection requires EncryptedSecrets")
+        dsn = self._secrets.decode_from_storage(snapshot["db_dsn"])
+        token = snapshot.get("db_extras.d1_token")
+        extras = {"d1_token": self._secrets.decode_from_storage(token)} if token else {}
+        return dsn, extras
+
     async def _active_state(
         self, identity: Identity
     ) -> tuple[ExplorerPort, SemanticCatalog | None, bool, ConnectionBinding | None]:
         """Read credentials, binding, and catalog as one generation snapshot."""
 
         scope = identity.kv_scope
-        keys = {
-            "db_dsn",
-            "db_extras.d1_token",
+        snapshot = self._store.kv_get_many(scope, _CONNECTION_KEYS)
+        if "db_dsn" in snapshot and not snapshot.keys() & {
             CATALOG_KEY,
             CONNECTION_BINDING_KEY,
             CONNECTION_GENERATION_KEY,
-        }
-        snapshot = self._store.kv_get_many(scope, keys)
+        }:
+            # A pre-catalog installation stored only encrypted credentials.
+            # Scan that source before enabling any queries or carrying reviews.
+            candidate = None
+            try:
+                dsn, extras = self._decode_connection(snapshot)
+                dsn = canonicalize_connection(dsn)
+                candidate = build_explorer(dsn, extras=extras)
+                summary = await build_catalog(candidate)
+                self.activate_connection(
+                    scope=scope,
+                    dsn=dsn,
+                    extras=extras,
+                    catalog=summary.catalog,
+                    expected_generation=0,
+                    expected_snapshot=snapshot,
+                )
+                logger.info("Migrated stored database connection scope=%s", scope)
+            except Exception as exc:
+                logger.warning(
+                    "Stored connection migration did not activate scope=%s error=%s",
+                    scope,
+                    type(exc).__name__,
+                )
+            finally:
+                if candidate is not None:
+                    close_explorer(candidate)
+            snapshot = self._store.kv_get_many(scope, _CONNECTION_KEYS)
         raw_catalog = snapshot.get(CATALOG_KEY)
         raw_catalog_exists = raw_catalog is not None
         try:
@@ -245,8 +301,15 @@ class ContextConcierge:
         except (KeyError, TypeError, ValueError):
             binding = None
 
-        encrypted_dsn = snapshot.get("db_dsn")
-        has_bound_material = encrypted_dsn is not None or binding is not None
+        has_bound_material = any(
+            key in snapshot
+            for key in (
+                "db_dsn",
+                "db_extras.d1_token",
+                CONNECTION_BINDING_KEY,
+                CONNECTION_GENERATION_KEY,
+            )
+        )
         binding_matches = bool(
             binding
             and catalog
@@ -264,25 +327,17 @@ class ContextConcierge:
             if self._semantic.unmanaged_explorer_matches(self._explorer, binding):
                 return self._explorer, catalog, raw_catalog_exists, binding
             return self._explorer, SemanticCatalog(fingerprint="invalid"), True, None
-        assert encrypted_dsn is not None
-        if not isinstance(self._secrets, EncryptedSecrets):
-            return self._explorer, SemanticCatalog(fingerprint="invalid"), True, None
         try:
-            dsn = self._secrets.decode_from_storage(encrypted_dsn)
-        except Exception:
+            dsn, extras = self._decode_connection(snapshot)
+            if self.source_identity(scope, dsn, extras) != binding.source_id:
+                raise ValueError("credential binding mismatch")
+        except Exception as exc:
+            logger.warning(
+                "Stored credentials could not be verified scope=%s error=%s",
+                scope,
+                type(exc).__name__,
+            )
             return self._explorer, SemanticCatalog(fingerprint="invalid"), True, None
-        extras: dict[str, str] = {}
-        encrypted_token = snapshot.get("db_extras.d1_token")
-        if encrypted_token:
-            try:
-                extras["d1_token"] = self._secrets.decode_from_storage(encrypted_token)
-            except Exception:
-                return (
-                    self._explorer,
-                    SemanticCatalog(fingerprint="invalid"),
-                    True,
-                    None,
-                )
         cache_key = (scope, binding.source_id, binding.generation)
         cached = self._scope_explorers.get(cache_key)
         if cached is not None:

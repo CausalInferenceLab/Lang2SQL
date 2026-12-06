@@ -131,8 +131,8 @@ def test_run_sql_enforces_safety_deadline_and_reuses_connection(tmp_path):
     ctx.safety = ShortDeadline()
     query = "WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<2000000) SELECT SUM(x) AS total FROM n"
     try:
-        with pytest.raises(TimeoutError, match="deadline"):
-            asyncio.run(RunSQL().run({"sql": query}, ctx))
+        blocked = asyncio.run(RunSQL().run({"sql": query}, ctx))
+        assert blocked.is_error and "query_timeout" in blocked.content
         # The timed-out progress handler must not leak into the pooled connection.
         assert asyncio.run(explorer.execute(query.replace("2000000", "20000"))) == [
             {"total": 200010000}
@@ -140,7 +140,7 @@ def test_run_sql_enforces_safety_deadline_and_reuses_connection(tmp_path):
         result = asyncio.run(RunSQL().run({"sql": "SELECT 42 AS value"}, ctx))
         assert not result.is_error and "42" in result.content
         assert "query_timeout_enforced=true" in result.content
-        assert "query_timeout_scope=sqlite_vm" in result.content
+        assert "query_timeout_scope=driver_interrupt" in result.content
     finally:
         ctx.store.close()
         explorer._get_engine().dispose()

@@ -17,9 +17,7 @@ import logging
 import math
 import re
 import threading
-import time
 from collections import Counter
-from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -37,43 +35,6 @@ from ...core.ports.explorer import (
 logger = logging.getLogger(__name__)
 
 _ORACLE_ACCESS_ERRORS = frozenset({942, 1031, 41900})
-_SQLITE_PROGRESS_OPCODES = 1000
-
-
-@contextmanager
-def _sqlite_deadline(conn, timeout_seconds):
-    """Bound SQLite VM execution and remove the handler before returning to the pool.
-
-    This does not bound connection acquisition, lock waits, or blocking user
-    functions that do not yield to the SQLite VM.
-    """
-    if timeout_seconds is None:
-        yield
-        return
-    if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
-        raise ValueError("SQL deadline must be a finite positive number")
-    from sqlalchemy.exc import DBAPIError
-
-    raw = conn.connection.driver_connection
-    deadline = time.monotonic() + timeout_seconds
-    expired = False
-
-    def check_deadline():
-        nonlocal expired
-        expired = time.monotonic() >= deadline
-        return int(expired)
-
-    raw.set_progress_handler(check_deadline, _SQLITE_PROGRESS_OPCODES)
-    try:
-        yield
-    except DBAPIError as exc:
-        if expired:
-            raise TimeoutError(
-                f"SQLite query exceeded execution deadline ({timeout_seconds}s)"
-            ) from exc
-        raise
-    finally:
-        raw.set_progress_handler(None, 0)
 
 
 class _InterruptCancellationController:
@@ -112,14 +73,12 @@ class _InterruptCancellationController:
         self._interrupt("timeout")
 
     def _interrupt(self, reason: str) -> None:
-        connection: Any | None
         with self._lock:
             if self._finished or self._reason:
                 return
             self._reason = reason
-            connection = self._connection
-        if connection is not None:
-            connection.interrupt()
+            if self._connection is not None:
+                self._connection.interrupt()
 
     def finish(self) -> None:
         timer: threading.Timer | None
@@ -246,7 +205,7 @@ class SqlAlchemyExplorer:
         qname = preparer.quote(name)
         if self._schema:
             qname = f"{preparer.quote_schema(self._schema)}.{qname}"
-        return self._execute_raw_sync(f"SELECT * FROM {qname}", limit)
+        return self._execute_sync(f"SELECT * FROM {qname}", limit)
 
     async def execute(
         self,
@@ -259,7 +218,7 @@ class SqlAlchemyExplorer:
         if timeout_seconds is None:
             if self.dialect not in {"sqlite", "duckdb"}:
                 return await asyncio.to_thread(
-                    self._execute_raw_sync, sql, int(limit), parameters=parameters
+                    self._execute_sync, sql, int(limit), None, parameters
                 )
             timeout_seconds = 30.0
         timeout_seconds = float(timeout_seconds)
@@ -367,22 +326,16 @@ class SqlAlchemyExplorer:
 
     @property
     def query_timeout_scope(self) -> str:
-        return {"sqlite": "sqlite_vm", "duckdb": "driver_interrupt"}.get(
-            self.dialect, "unsupported"
-        )
+        return "driver_interrupt" if self.supports_query_timeout else "unsupported"
 
     async def execute_with_timeout(
         self, sql: str, limit: int, timeout_seconds: float
     ) -> list[dict]:
-        if self.dialect == "duckdb":
-            return await self.execute(sql, limit, timeout_seconds=timeout_seconds)
         if not self.supports_query_timeout:
-            raise NotImplementedError(
-                "Native query deadlines are currently supported for SQLite only"
+            raise QueryTimeoutUnsupportedError(
+                "Verified query deadlines require SQLite or DuckDB"
             )
-        return await asyncio.to_thread(
-            self._execute_raw_sync, sql, int(limit), timeout_seconds
-        )
+        return await self.execute(sql, limit, timeout_seconds=timeout_seconds)
 
     # --- sync workers ----------------------------------------------------
 
@@ -538,34 +491,6 @@ class SqlAlchemyExplorer:
             foreign_keys=foreign_keys,
         )
 
-    def _execute_raw_sync(
-        self, sql: str, limit: int, timeout_seconds=None, *, parameters=None
-    ) -> list[dict]:
-        from sqlalchemy import text
-        from sqlalchemy.exc import DBAPIError
-
-        with (
-            self._get_engine().connect() as conn,
-            _sqlite_deadline(conn, timeout_seconds),
-        ):
-            try:
-                result = conn.execute(text(sql), parameters or {})
-            except DBAPIError as exc:
-                code = (
-                    getattr(exc.orig.args[0], "code", None)
-                    if exc.orig is not None and exc.orig.args
-                    else None
-                )
-                if self.dialect == "oracle" and code in _ORACLE_ACCESS_ERRORS:
-                    # ORA-00942 deliberately does not distinguish a missing table
-                    # from one hidden by privileges. Do not assert either cause.
-                    raise DataAccessError(
-                        f"ORA-{code:05d}: requested table is unavailable to this account "
-                        "(missing table or insufficient privileges)"
-                    ) from exc
-                raise
-            return _finish_statement(conn, result, limit, self._allow_write)
-
     def _catalog_metadata_sync(self) -> dict[str, Any]:
         from sqlalchemy import inspect
         from sqlalchemy.engine import make_url
@@ -671,40 +596,53 @@ class SqlAlchemyExplorer:
         self,
         sql: str,
         limit: int,
-        controller: _InterruptCancellationController,
-        parameters: dict[str, object],
+        controller: _InterruptCancellationController | None = None,
+        parameters: dict[str, object] | None = None,
     ) -> list[dict]:
         from sqlalchemy import text
         from sqlalchemy.exc import DBAPIError
 
         try:
             with self._get_engine().connect() as conn:
-                raw = conn.connection.driver_connection
-                if not callable(getattr(raw, "interrupt", None)):
-                    raise QueryTimeoutUnsupportedError(
-                        "database driver does not expose interrupt()"
-                    )
-                controller.register(raw)
+                if controller is not None:
+                    raw = conn.connection.driver_connection
+                    if not callable(getattr(raw, "interrupt", None)):
+                        raise QueryTimeoutUnsupportedError(
+                            "database driver does not expose interrupt()"
+                        )
+                    controller.register(raw)
                 result = None
                 try:
-                    result = conn.execute(text(sql), parameters)
+                    result = conn.execute(text(sql), parameters or {})
                     return _finish_statement(conn, result, limit, self._allow_write)
                 finally:
+                    if controller:
+                        controller.finish()
                     if result is not None:
                         result.close()
         except DBAPIError as exc:
+            code = (
+                getattr(exc.orig.args[0], "code", None)
+                if exc.orig is not None and exc.orig.args
+                else None
+            )
+            if self.dialect == "oracle" and code in _ORACLE_ACCESS_ERRORS:
+                # ORA-00942 deliberately does not distinguish a missing table
+                # from one hidden by privileges. Do not assert either cause.
+                raise DataAccessError(
+                    f"ORA-{code:05d}: requested table is unavailable to this account "
+                    "(missing table or insufficient privileges)"
+                ) from exc
             original = getattr(exc, "orig", None)
-            if controller.reason == "timeout":
+            if controller and controller.reason == "timeout":
                 raise QueryTimedOutError(
                     "database statement deadline exceeded"
                 ) from None
-            if controller.reason == "cancelled":
+            if controller and controller.reason == "cancelled":
                 raise QueryCancelledError("database statement cancelled") from None
             if getattr(original, "sqlite_errorcode", None) == 9:
                 raise QueryCancelledError("SQLite statement interrupted") from None
             raise
-        finally:
-            controller.finish()
 
 
 def _finish_statement(conn, result, limit, allow_write):

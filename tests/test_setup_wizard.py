@@ -289,3 +289,54 @@ def test_discord_review_storage_failure_returns_retryable_message(monkeypatch):
     result = asyncio.run(handlers.semantic_review(identity, "sum"))
     assert "BLOCKED" in result.text
     assert "다시 시도" in result.text
+
+
+@pytest.mark.asyncio
+async def test_pre_catalog_credentials_migrate_once_across_restart(tmp_path):
+    db = tmp_path / "source.sqlite"
+    _seed_sqlite(str(db))
+    metadata = str(tmp_path / "metadata.sqlite")
+    identity = Identity(user_id="analyst", guild_id="finance", channel_id="team")
+    dsn = f"sqlite:///{db}"
+    old = ContextConcierge(path=metadata)
+    await old.secrets.set("finance", "db_dsn", dsn)
+    old.store.close()
+    for _ in range(2):
+        concierge = ContextConcierge(path=metadata)
+        try:
+            ctx = await concierge.build_context(identity)
+            assert ctx.connection_generation == 1
+            assert ctx.source_id == concierge.source_identity("finance", dsn, {})
+            assert isinstance(ctx.explorer, SqlAlchemyExplorer)
+            assert [t.name for t in await ctx.explorer.list_tables()] == ["products"]
+            assert "run_sql" not in {tool.name for tool in ctx.tools.specs()}
+            assert concierge.connection_binding("other") is None
+        finally:
+            concierge.close()
+            concierge.store.close()
+
+
+@pytest.mark.asyncio
+async def test_legacy_migration_cannot_overwrite_changed_credentials(
+    tmp_path, monkeypatch
+):
+    db = tmp_path / "old.sqlite"
+    _seed_sqlite(str(db))
+    concierge = ContextConcierge()
+    scope = "finance"
+    new_dsn = "d1://account/replacement"
+    await concierge.secrets.set(scope, "db_dsn", f"sqlite:///{db}")
+    from lang2sql.semantic.onboarding import build_catalog
+
+    async def replace_during_scan(*args):
+        summary = await build_catalog(*args)
+        await concierge.secrets.set(scope, "db_dsn", new_dsn)
+        return summary
+
+    monkeypatch.setattr("lang2sql.tenancy.concierge.build_catalog", replace_during_scan)
+    ctx = await concierge.build_context(Identity("analyst", scope, "team"))
+    assert await concierge.secrets.get(scope, "db_dsn") == new_dsn
+    assert concierge.connection_binding(scope) is None
+    assert "run_sql" not in {tool.name for tool in ctx.tools.specs()}
+    concierge.close()
+    concierge.store.close()

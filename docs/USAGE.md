@@ -41,6 +41,9 @@ export LANG2SQL_DISCORD_QUERY_CHANNEL_IDS=123456789012345678
 
 ## 1. `/setup`으로 DB 연결
 
+기존 버전에서 등록한 DB는 업그레이드 후 처음 접근할 때 저장된 자격 증명으로 스키마를 읽고 같은 조직의 연결을 이전한다. 이 과정에서는 원본 행을 읽거나 LLM을 호출하지 않는다. DB에 연결할 수 없으면 자격 증명을 보존하고 다음 접근 때 다시 시도한다. 이미 이전된 연결의 정보가 서로 일치하지 않으면 관리자가 `/setup`에서 다시 연결해야 한다.
+
+
 Discord 서버 관리자가 `/setup`을 실행하고 DB 종류와 접속 정보를 입력한다.
 지원 선택지는 SQLite, PostgreSQL, MySQL, Snowflake, BigQuery, DuckDB, D1이다.
 credential-bearing DSN을 채널 명령으로 직접 받는 `/connect`는 노출하지 않는다.

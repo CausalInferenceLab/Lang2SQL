@@ -178,61 +178,36 @@ async def agent_loop(
             return completion.content
 
         ctx.session.add(assistant)
-        ask_calls = [call for call in completion.tool_calls if call.name == "ask_user"]
-        if ask_calls:
-            # Clarification is a suspension boundary.  A model must never ask
-            # the human and then keep acting in the same user turn, nor hide a
-            # sibling side effect beside the question.
-            if len(completion.tool_calls) != 1 or len(ask_calls) != 1:
-                content = (
-                    "BLOCKED (ask_user_must_be_single_call): clarification "
-                    "cannot be combined with another tool call."
-                )
-                for emitted_call in completion.tool_calls:
-                    ctx.session.add(
-                        Message(
-                            role=Role.TOOL,
-                            content=content,
-                            tool_call_id=emitted_call.id,
-                            name=emitted_call.name,
-                        )
-                    )
-                return content
-            call = ask_calls[0]
-            result = await ctx.tools.dispatch(call.name, call.arguments, ctx, call.id)
-            ctx.session.add(
-                Message(
-                    role=Role.TOOL,
-                    content=result.content,
-                    tool_call_id=result.call_id,
-                    name=call.name,
-                )
+        # Clarification ends this turn; governed results must never return to
+        # the model. Neither tool may run alongside another action.
+        calls = completion.tool_calls
+        exclusive = next(
+            (
+                name
+                for name in ("ask_user", "semantic_query")
+                if any(call.name == name for call in calls)
+            ),
+            None,
+        )
+        if exclusive and len(calls) > 1:
+            reason = (
+                "clarification cannot be combined with another tool call."
+                if exclusive == "ask_user"
+                else "governed data queries cannot be combined with another tool call."
             )
-            return result.content
-
-        semantic_calls = [
-            call for call in completion.tool_calls if call.name == "semantic_query"
-        ]
-        if semantic_calls:
-            # Governed query output is authoritative. Never feed DB-derived
-            # labels back into another model turn, and never execute sibling
-            # tool calls that could turn a label into an indirect side effect.
-            if len(completion.tool_calls) != 1 or len(semantic_calls) != 1:
-                content = (
-                    "BLOCKED (semantic_query_must_be_single_call): governed data "
-                    "queries cannot be combined with another tool call."
-                )
-                for emitted_call in completion.tool_calls:
-                    ctx.session.add(
-                        Message(
-                            role=Role.TOOL,
-                            content=content,
-                            tool_call_id=emitted_call.id,
-                            name=emitted_call.name,
-                        )
+            content = f"BLOCKED ({exclusive}_must_be_single_call): {reason}"
+            for emitted in calls:
+                ctx.session.add(
+                    Message(
+                        role=Role.TOOL,
+                        content=content,
+                        tool_call_id=emitted.id,
+                        name=emitted.name,
                     )
-                return content
-            call = semantic_calls[0]
+                )
+            return content
+        if exclusive:
+            call = calls[0]
             result = await ctx.tools.dispatch(call.name, call.arguments, ctx, call.id)
             ctx.session.add(
                 Message(
