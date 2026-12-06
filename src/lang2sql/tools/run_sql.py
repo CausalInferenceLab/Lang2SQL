@@ -195,6 +195,11 @@ class RunSQL:
 def _render_rows(sql: str, rows: list[dict]) -> str:
     if not rows:
         return f"(0 rows)\nSQL: {sql}"
+    return render_row_table(rows) + f"\nSQL: {sql}"
+
+
+def render_row_table(rows: list[dict]) -> str:
+    """Row count, observed value types and a pipe table of up to 50 rows."""
     headers = list(rows[0].keys())
     observed_types = {
         h: sorted({type(r.get(h)).__name__ for r in rows[:50]}) for h in headers
@@ -206,9 +211,4 @@ def _render_rows(sql: str, rows: list[dict]) -> str:
     for r in rows[:50]:
         lines.append(" | ".join(str(r.get(h, "")) for h in headers))
     suffix = f"\n… ({len(rows)} rows total)" if len(rows) > 50 else ""
-    return (
-        f"{len(rows)} row(s):\n{type_note}\n"
-        + "\n".join(lines)
-        + suffix
-        + f"\nSQL: {sql}"
-    )
+    return f"{len(rows)} row(s):\n{type_note}\n" + "\n".join(lines) + suffix
