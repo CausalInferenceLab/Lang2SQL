@@ -21,7 +21,7 @@ One server process uses one DB connection and one fixed identity. Set the existi
 `LANG2SQL_DB_URL` (and optionally `LANG2SQL_DB_SCHEMA`) or the existing D1 variables.
 The server fails at startup if no connection is configured; it does not use the
 CLI's stub DB. Configure a read-only source DB account. Metadata changes still
-write to Lang2SQL's separate SQLite store.
+write to the separate SQLite or Oracle metadata store.
 
 Replace the paths below with absolute paths. The SQLite source database must
 already exist. These commands register a server in the client; installation of
@@ -62,24 +62,18 @@ retain the existing federation semantics across teams within an organization.
 
 | Name | Behavior |
 |---|---|
-| `explore_schema` | List tables or describe a table, including cached descriptions. |
-| `run_sql` | Existing SQL validation, execution, audit and text result formatting. |
-| `term_custom` | Existing org/team/user definitions; `list=true` reads effective definitions; registration/removal retains existing permissions. |
-| `remember` | Save a note in this server process for the configured user. |
-| `recall_memory` | Call the existing memory service. The default inject-all retriever returns all notes, not semantic search. |
+| `explore_schema` | Discover tables, views, column descriptions and keys. Pass `tables` to describe several objects together. |
+| `resolve_business_terms` | Check all business terms in the question against the current scope. Pass an empty array for a fully specified request with no business terms. |
+| `run_sql` | Pass the single-use `definition_check_id` returned by the latest successful check. Optionally validate ordered `expected_columns` and `expected_rows`. |
+| `term_custom`, `context_candidates` | Browse confirmed definitions or stage a user-supplied definition for operator review. |
+| `remember`, `recall_memory` | Store and retrieve notes for the current user and team. Provide a persistent metadata store to retain them across restarts. |
+| `save_column_notes` | Save confirmed column descriptions using an administrator connection. |
+| `calendar_interval_sql`, `fixed_decimal_sql`, `integer_ratio_sql` | Generate SQL for calendar intervals and exact numeric calculations in the supported dialect. |
+| `search_schema` | Find candidate tables when the optional Qdrant index is configured. Verify their columns with `explore_schema`. |
 
-Example client request: “Use Lang2SQL to inspect the schema and business
-definitions, then calculate total revenue.” The agent should call
-`term_custom({"list": true})` explicitly: the old harness's automatic system-prompt
-injection does not run here. Notes are observations, not approved instructions.
+Resolve terms again after each attempted query, including a failed query. If a business definition is missing, ask for the definition and scope. Use `lang2sql-tools decide-context` to approve or reject a staged candidate. For an approved Oracle view metric, operators can bind its contract with `lang2sql-tools bind-oracle-view`. The client then supplies the metric and date interval to `run_sql`.
 
-`remember` notes are process-local and disappear on restart even when `--store` is
-set. Business definitions and audits persist with `--store`. No new memory
-algorithm, alias gate, graph experiment or extraction model is included.
-
-`ask_user`, `enrich_schema`, `org_setup`, `ingest_doc` and `confirm_ingest` are not
-advertised. The external agent asks the user directly. LLM-driven enrichment and
-document ingestion remain available in existing frontends.
+Source queries are read-only by default. To let the operator-configured identity execute a single explicitly requested write, start the MCP process with `--allow-write` and a DB account with the necessary grants. The normal definition check also applies to writes. The separate `--admin` flag controls metadata administration.
 
 ## Protocol and limitations
 

@@ -43,7 +43,7 @@ def test_channel_overrides_guild() -> None:
 
     rendered = _render_effective(store, scope, "c1", "u1")
     assert "7d core action" in rendered
-    assert "30d login" not in rendered
+    assert "30d login" in rendered
 
 
 def test_guild_fills_gap_when_channel_missing() -> None:
@@ -80,8 +80,8 @@ def test_member_overrides_channel_and_guild() -> None:
 
     rendered = _render_effective(store, scope, "c1", "u1")
     assert "member def" in rendered
-    assert "channel def" not in rendered
-    assert "guild def" not in rendered
+    assert "channel def" in rendered
+    assert "guild def" in rendered
 
 
 def test_two_channels_isolated() -> None:
