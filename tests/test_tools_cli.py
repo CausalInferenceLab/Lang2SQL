@@ -60,7 +60,7 @@ def test_explore_schema_preserves_its_public_result_shape(tmp_path):
     assert status == 0
     assert set(result) == {"call_id", "content", "is_error"}
     assert not result["is_error"]
-    assert result["content"] == "orders\n- amount: INTEGER"
+    assert result["content"] == "orders\n- amount: INTEGER\nSample rows: (0 rows)"
 
 
 @pytest.mark.parametrize(

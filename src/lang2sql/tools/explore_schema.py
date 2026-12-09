@@ -68,6 +68,37 @@ def _format_columns(table: Table, ctx: "HarnessContext") -> str:
     )
 
 
+def _sample_cell(value: object) -> str:
+    if value is None:
+        return "NULL"
+    text = str(value)
+    if len(text) > 80:
+        text = text[:79] + "…"
+    return (
+        text.replace("\\", "\\\\")
+        .replace("|", "\\|")
+        .replace("\r", "\\r")
+        .replace("\n", "\\n")
+    )
+
+
+async def _table_content(
+    table: Table, name: str, explorer: ExplorerPort, ctx: "HarnessContext"
+) -> str:
+    columns = _format_columns(table, ctx)
+    try:
+        rows = await explorer.sample_rows(name, limit=3)
+    except Exception as exc:
+        return f"{columns}\nSample rows: unavailable ({type(exc).__name__})"
+    if not rows:
+        return f"{columns}\nSample rows: (0 rows)"
+    headers = list(rows[0])
+    lines = [" | ".join(headers)]
+    for row in rows[:3]:
+        lines.append(" | ".join(_sample_cell(row[h]) for h in headers))
+    return columns + "\nSample rows:\n" + "\n".join(lines)
+
+
 async def _list_tables(explorer: ExplorerPort, ctx: "HarnessContext") -> list[Table]:
     if ctx.known_tables is not None:
         return ctx.known_tables
@@ -101,7 +132,7 @@ async def _describe_tables(
         try:
             described = await explorer.describe_table(name)
             if described.qualified not in seen:
-                sections.append(_format_columns(described, ctx))
+                sections.append(await _table_content(described, name, explorer, ctx))
                 if described.columns:
                     tables_with_columns.append(described.qualified)
             seen.update((name, described.qualified))
@@ -184,6 +215,6 @@ class ExploreSchema:
         described = await explorer.describe_table(table)
         return ToolResult(
             call_id="",
-            content=_format_columns(described, ctx),
+            content=await _table_content(described, table, explorer, ctx),
             tables_with_columns=(described.qualified,) if described.columns else (),
         )
