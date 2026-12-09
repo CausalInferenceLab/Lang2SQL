@@ -41,6 +41,7 @@ def inspect_case(conn, key, catalog, tool_specs):
     metrics = Counter()
     details = []
     note_results = {}
+    awaiting_next_request = set()
     delivered = set()
     first = None
     for kind, raw in events:
@@ -61,6 +62,7 @@ def inspect_case(conn, key, catalog, tool_specs):
             )
             if columns:
                 note_results[payload["call_id"]] = NoteResult(content, columns)
+                awaiting_next_request.add(payload["call_id"])
         if kind == "api_request":
             request = payload["request"]
             if first is None:
@@ -71,10 +73,11 @@ def inspect_case(conn, key, catalog, tool_specs):
             for msg in request["messages"]:
                 call_id = msg.get("tool_call_id")
                 if (
-                    call_id in note_results
+                    call_id in awaiting_next_request
                     and note_results[call_id].content == msg["content"]
                 ):
                     delivered.add(call_id)
+            awaiting_next_request.clear()
         if kind == "model_response":
             metrics["input_tokens"] += payload["usage"]["prompt_tokens"]
             metrics["output_tokens"] += payload["usage"]["completion_tokens"]

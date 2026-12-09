@@ -56,9 +56,17 @@ manifest=bench/bird-column-notes.json
 .venv/bin/python -m bench.sqlite_benchmark score --manifest "$manifest" --data-dir "$DATA" --output "$OUT"
 ```
 
-[prepare.py](prepare.py)는 기준 평가기의 새 체크아웃에 [worker.patch](worker.patch)와 [bird_notes.py](bird_notes.py)를 적용하고 실측용 매니페스트를 만든다. 실측 평가기 SHA를 직접 체크아웃하면 이 준비 단계는 생략한다. CSV 75개에서 실제 열 이름과 비어 있지 않은 `column_description`만 읽는다. UTF-8로 해석할 수 없는 네 파일에는 CP1252를 사용한다. 파일명과 원본 바이트의 해시를 합산해 고정값과 대조한다. 각 문항은 빈 SQLite 저장소로 시작한다. 평가기가 준비 단계에서만 관리자 권한으로 `save_column_notes`를 호출한다. 모델에는 기존 연결과 도구 권한을 전달한다.
+[prepare.py](prepare.py)는 기준 평가기의 새 체크아웃에 [worker.patch](worker.patch)와 [bird_notes.py](bird_notes.py)를 적용하고 실측용 매니페스트를 만든다. 준비 스크립트로 재구성할 때는 아래처럼 평가기 변경 파일을 커밋한 뒤 위의 실행 명령을 사용한다. 재구성한 커밋은 자체 SHA로 기록된다. 실측 평가기 SHA를 직접 체크아웃하면 이 준비 단계는 생략한다.
 
-[compare.py](compare.py)는 양쪽 비공개 실행 추적과 공식 CSV에서 [cases.json](cases.json)을 생성한다. 공개 파일에는 상태·호출 수·토큰 수·첫 요청의 일치 여부와 523번의 테이블 선택을 담았다. `note_delivered_calls`는 해당 테이블·열의 공식 설명이 도구 응답에 있고, 같은 호출 ID와 응답 전문이 이후 모델 요청에 포함된 고유 호출 수다. 같은 응답이 이후 요청에 여러 번 포함돼도 한 번으로 센다. 이 지표는 전달을 확인한다. 모델이 어느 설명을 판단에 썼는지는 개별 SQL과 호출 순서에서 따로 살펴야 한다.
+```bash
+python3 "$EXPERIMENT/prepare.py" "$EVALUATOR"
+git -C "$EVALUATOR" add bench/bird-column-notes.json bench/sqlite_benchmark/bird_notes.py bench/sqlite_benchmark/worker.py
+git -C "$EVALUATOR" commit -m "bench: prepare BIRD column notes evaluator"
+```
+
+CSV 75개에서 실제 열 이름과 비어 있지 않은 `column_description`만 읽는다. UTF-8로 해석할 수 없는 네 파일에는 CP1252를 사용한다. 파일명과 원본 바이트의 해시를 합산해 고정값과 대조한다. 각 문항은 빈 SQLite 저장소로 시작한다. 평가기가 준비 단계에서만 관리자 권한으로 `save_column_notes`를 호출한다. 모델에는 기존 연결과 도구 권한을 전달한다.
+
+[compare.py](compare.py)는 양쪽 비공개 실행 추적과 공식 CSV에서 [cases.json](cases.json)을 생성한다. 공개 파일에는 상태·호출 수·토큰 수·첫 요청의 일치 여부와 523번의 테이블 선택을 담았다. `note_delivered_calls`는 해당 테이블·열의 공식 설명이 도구 응답에 있고, 같은 호출 ID와 응답 전문이 바로 다음 모델 요청에 포함된 고유 호출 수다. 뒤의 요청에서 처음 나타난 응답은 집계에서 제외한다. 이 지표는 전달을 확인한다. 모델이 어느 설명을 판단에 썼는지는 개별 SQL과 호출 순서에서 따로 살펴야 한다.
 
 ```bash
 python3 "$EXPERIMENT/compare.py" "$BASELINE_OUT" "$OUT" "$EVALUATOR/bench/bird-column-notes.json" "$BIRD_DESCRIPTION_ZIP" > cases.json
