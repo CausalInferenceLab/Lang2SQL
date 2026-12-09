@@ -6,10 +6,17 @@ import re
 import sqlite3
 from collections import Counter
 from contextlib import closing
+from dataclasses import dataclass
 from pathlib import Path
 
 from bird_notes import load_notes
 from prepare import CSV_DIGEST
+
+
+@dataclass
+class NoteResult:
+    content: str
+    columns: set[tuple[str, str]]
 
 
 def description_columns(content, tables, catalog):
@@ -53,7 +60,7 @@ def inspect_case(conn, key, catalog, tool_specs):
                 content, payload["tables_with_columns"], catalog
             )
             if columns:
-                note_results[payload["call_id"]] = (content, columns)
+                note_results[payload["call_id"]] = NoteResult(content, columns)
         if kind == "api_request":
             request = payload["request"]
             if first is None:
@@ -65,7 +72,7 @@ def inspect_case(conn, key, catalog, tool_specs):
                 call_id = msg.get("tool_call_id")
                 if (
                     call_id in note_results
-                    and note_results[call_id][0] == msg["content"]
+                    and note_results[call_id].content == msg["content"]
                 ):
                     delivered.add(call_id)
         if kind == "model_response":
@@ -80,7 +87,8 @@ def inspect_case(conn, key, catalog, tool_specs):
     if key == "bird:523":
         row["table_arguments"] = details
         row["received_set_language_note"] = any(
-            ("set_translations", "language") in note_results[i][1] for i in delivered
+            ("set_translations", "language") in note_results[i].columns
+            for i in delivered
         )
     return first, row
 
