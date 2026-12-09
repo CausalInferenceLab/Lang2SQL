@@ -147,9 +147,9 @@ def test_explore_schema_batch_preserves_qualified_names_and_rejects_ambiguity():
     assert result.is_error
     assert result.tables_with_columns == ("sales.orders", "archive.orders")
     assert result.content.split("\n\n") == [
-        "sales.orders\n- sold_at: date",
+        "sales.orders\n- sold_at: date\nSample rows: (0 rows)",
         "orders: ambiguous table. Include its schema name.",
-        "archive.orders\n- archived_at: date",
+        "archive.orders\n- archived_at: date\nSample rows: (0 rows)",
     ]
 
 
@@ -205,3 +205,41 @@ def test_term_custom_emits_audit_event():
 def test_safety_pipeline_on_context():
     _, ctx = _ctx()
     assert ctx.safety.evaluate("SELECT 1", SafetyContext()).verdict == Verdict.PASS
+
+
+@pytest.mark.parametrize("count", [0, 1, 2, 3, 4])
+def test_explore_schema_samples_only_distinct_requested_tables(count, monkeypatch):
+    _, ctx = _ctx()
+    calls = []
+
+    async def sample(name, limit):
+        calls.append((name, limit))
+        if name == "users":
+            raise RuntimeError("fixture")
+        return [{"id": i, "note": None, "label": "x" * 81} for i in range(count)][
+            :limit
+        ]
+
+    monkeypatch.setattr(ctx.explorer, "sample_rows", sample)
+
+    def explore(args):
+        return asyncio.run(ctx.tools.dispatch("explore_schema", args, ctx, "schema"))
+
+    assert "Sample rows" not in explore({}).content
+    assert calls == []
+    single = explore({"table": "orders"})
+    assert calls == [("orders", 3)]
+    batch = explore({"tables": ["orders", "public.orders", "users"]})
+    assert calls[1:] == [("orders", 3), ("users", 3)]
+    assert batch.content.startswith(single.content + "\n\n")
+    assert batch.tables_with_columns == ("public.orders", "public.users")
+    assert not batch.is_error
+    assert "Sample rows: unavailable (RuntimeError)" in batch.content
+    if count:
+        expected = [f"{i} | NULL | " + "x" * 79 + "…" for i in range(min(count, 3))]
+        assert single.content.split("Sample rows:\n")[1].splitlines() == [
+            "id | note | label",
+            *expected,
+        ]
+    else:
+        assert single.content.endswith("Sample rows: (0 rows)")
