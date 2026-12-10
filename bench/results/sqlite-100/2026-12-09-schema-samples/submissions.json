@@ -1,0 +1,2778 @@
+{
+  "format_version": 1,
+  "settings": {
+    "datasets": {
+      "bird_dev_sqlite_revision": "3c11fb193e5439b338e23677fa0aae11e8b85db9",
+      "spider2_lite_evaluator_sha256": "e93624e4ffa00e51c67bdee1d9e42b534630087cb453270c0dedc0c73e618480",
+      "spider2_lite_sqlite_commit": "cafb867313aab4e674652054198f383cf4018943"
+    },
+    "evaluation": {
+      "agent_path": [
+        "ContextConcierge.build_context",
+        "agent_loop"
+      ],
+      "api_base": "https://api.openai.com/v1",
+      "api_call_budget": {
+        "count": "본 에이전트, 보조 도구, 전송 재시도가 공급자에 보내는 각 모델 요청을 1회로 센다. 다음 요청이 상한을 넘으면 보내지 않는다.",
+        "per_case": 8,
+        "total": 800
+      },
+      "api_key_env": "OPENAI_API_KEY",
+      "database": "read-only SQLite",
+      "final_answer_instruction": "No follow-up user is available. Give the best supported answer for the question. Return your final answer as exactly one fenced SQL block containing a single read-only SQLite SELECT/WITH query. Exclude intermediate SQL.",
+      "inputs": {
+        "bird_dev_sqlite": [
+          "question",
+          "evidence"
+        ],
+        "references": "정답 SQL과 정답 결과표는 모델에 제공하지 않고 채점에만 사용한다.",
+        "schema_access": "각 문항에 연결된 DB를 Lang2SQL 도구로 탐색한다.",
+        "spider2_lite_sqlite": [
+          "question",
+          "지정된 external_knowledge 파일의 본문"
+        ]
+      },
+      "max_output_tokens_per_call": 4096,
+      "model": "gpt-6-luna",
+      "model_fallback": false,
+      "reasoning_effort": "none",
+      "runtime": {
+        "api_timeout_seconds": 120,
+        "case_timeout_seconds": 480,
+        "dependencies": {
+          "aiohttp": "3.12.15",
+          "numpy": "2.5.5",
+          "pandas": "2.3.3",
+          "sqlalchemy": "2.0.50"
+        },
+        "final_result_row_limit": 100000,
+        "max_concurrent_cases": 4,
+        "python": "3.13.14",
+        "retry_policy": "연결 오류, 시간 초과 또는 요청 빈도 제한(HTTP 429)이 발생하면 남은 문항 예산 안에서 같은 요청을 한 번 재시도한다. 공급자 클라이언트의 자동 재시도는 끈다.",
+        "sql_timeout_seconds": 30,
+        "sqlite": "3.53.1",
+        "sqlite_utc_datetime": "2026-12-06 00:00:00",
+        "transport_retries": 1
+      },
+      "scoring": {
+        "bird_dev_sqlite": "같은 SQLite DB에서 최종 SQL과 기준 SQL을 실행한다. 두 결과의 행 집합이 같으면 정답이다. 열 순서는 유지하고 중복 행과 행 순서는 무시한다.",
+        "bird_ex_source": "https://github.com/AlibabaResearch/DAMO-ConvAI/blob/dec31ae335d7a5168ee17d5cc40c105e0da66d4e/bird/llm/src/evaluation.py",
+        "denominator": {
+          "bird_dev_sqlite": 50,
+          "overall": 100,
+          "spider2_lite_sqlite": 50
+        },
+        "report": "데이터셋별 정답 수와 정답률, 전체 정답 수와 정답률을 기록한다. BIRD는 난이도별 정답 수도 기록한다.",
+        "spider2_lite_sqlite": "최종 SQL을 SQLite에서 실행해 문항별 CSV로 저장한다. 고정한 Spider 2.0-Lite 공식 채점기의 exec_result 모드로 정답 CSV와 비교한다.",
+        "submission": "문항별 최종 응답에서 SQL 하나를 채점한다. 중간 SQL과 도구 호출 기록, 자연어 설명은 점수에서 제외한다.",
+        "unsolved": "최종 SQL 누락, 되묻기, 잘못된 SQL, 모델의 호출 한도 소진은 해당 문항의 0점이다. 미실행·중단 또는 평가 자료 오류가 남으면 전체 정확도를 확정하지 않는다."
+      },
+      "session_scope": "case",
+      "tool_binding": {
+        "advertised_names": [
+          "run_sql",
+          "calendar_interval_sql",
+          "fixed_decimal_sql",
+          "integer_ratio_sql",
+          "explore_schema",
+          "enrich_schema",
+          "org_setup",
+          "term_custom",
+          "ask_user",
+          "remember",
+          "ingest_doc",
+          "confirm_ingest"
+        ],
+        "preloaded_semantic_catalog": false,
+        "qdrant_schema_search": false
+      },
+      "trajectories_per_case": 1
+    },
+    "evaluator_commit": "99d0bda27590cd1bd8660dc218844d0cc491baa8",
+    "evaluator_lock_sha256": "ca68cc9262e99ab1cef0ee891cade07071d6368738c997d4673414bd74d397a6",
+    "manifest_sha256": "7665ac3ad28bf4f4c7c3dbd65455120efcddcfeda28195d84fd04950b021f9ae",
+    "product_commit": "9047b954761bd9fd0ccbba1e063e9d886e7d0a3f",
+    "product_lock_sha256": "2081731ba56c9645f6539df68967e7dfaaa7cd211308e92e8ab65e094aff9de4",
+    "runner_sha256": "ac386c4551134758708288d77ca56e03bb0a1c91bffd7d10bbfa77a615cfd216",
+    "runtime": {
+      "dependencies": {
+        "aiohttp": "3.12.15",
+        "numpy": "2.5.5",
+        "pandas": "2.3.3",
+        "sqlalchemy": "2.0.50"
+      },
+      "flags": {
+        "hash_randomization": 1,
+        "isolated": 0,
+        "optimize": 0,
+        "utf8_mode": 0
+      },
+      "implementation": "CPython",
+      "machine": "x86_64",
+      "platform": "linux",
+      "python": "3.13.14",
+      "sqlite": "3.53.1"
+    }
+  },
+  "summary": {
+    "complete": true,
+    "overall": {
+      "planned": 100,
+      "scored": 100,
+      "correct": 53,
+      "accuracy": 0.53,
+      "status_counts": {
+        "correct": 53,
+        "failed": 4,
+        "incorrect": 43
+      }
+    },
+    "datasets": {
+      "bird": {
+        "planned": 50,
+        "scored": 50,
+        "correct": 26,
+        "accuracy": 0.52,
+        "status_counts": {
+          "correct": 26,
+          "failed": 2,
+          "incorrect": 22
+        }
+      },
+      "spider": {
+        "planned": 50,
+        "scored": 50,
+        "correct": 27,
+        "accuracy": 0.54,
+        "status_counts": {
+          "correct": 27,
+          "failed": 2,
+          "incorrect": 21
+        }
+      }
+    },
+    "bird_by_difficulty": {
+      "challenging": {
+        "planned": 16,
+        "scored": 16,
+        "correct": 7,
+        "accuracy": 0.4375,
+        "status_counts": {
+          "correct": 7,
+          "failed": 1,
+          "incorrect": 8
+        }
+      },
+      "moderate": {
+        "planned": 17,
+        "scored": 17,
+        "correct": 8,
+        "accuracy": 0.47058823529411764,
+        "status_counts": {
+          "correct": 8,
+          "failed": 1,
+          "incorrect": 8
+        }
+      },
+      "simple": {
+        "planned": 17,
+        "scored": 17,
+        "correct": 11,
+        "accuracy": 0.6470588235294118,
+        "status_counts": {
+          "correct": 11,
+          "incorrect": 6
+        }
+      }
+    }
+  },
+  "cases": {
+    "bird:2": {
+      "db_id": "california_schools",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH base AS (\n    SELECT\n        s.School AS school_name,\n        s.Street AS street,\n        s.City AS city,\n        s.State AS state,\n        s.Zip AS zip,\n        s.OpenDate AS open_date,\n        s.StatusType AS status,\n        f.\"Academic Year\" AS academic_year,\n        f.\"Enrollment (K-12)\" AS enrollment_k12,\n        f.\"FRPM Count (K-12)\" AS frpm_count_k12,\n        f.\"Percent (%) Eligible FRPM (K-12)\" AS frpm_eligibility_rate,\n        CASE\n            WHEN f.\"Percent (%) Eligible FRPM (K-12)\" > 0.75 THEN 'High FRPM'\n            WHEN f.\"Percent (%) Eligible FRPM (K-12)\" >= 0.50 THEN 'Medium FRPM'\n            ELSE 'Low FRPM'\n        END AS frpm_level,\n        sat.enroll12 AS sat_grade12_enrollment,\n        sat.NumTstTakr AS sat_test_takers,\n        sat.AvgScrRead AS sat_average_reading,\n        sat.AvgScrMath AS sat_average_math,\n        sat.AvgScrWrite AS sat_average_writing,\n        sat.NumGE1500 AS sat_scores_1500_plus\n    FROM schools AS s\n    JOIN frpm AS f\n        ON f.CDSCode = s.CDSCode\n    LEFT JOIN satscores AS sat\n        ON sat.cds = s.CDSCode\n    WHERE s.County = 'Fresno'\n      AND s.District = 'Fresno County Office of Education'\n      AND s.Charter = 1\n      AND f.\"Charter School (Y/N)\" = 1\n),\nranked AS (\n    SELECT\n        base.*,\n        RANK() OVER (ORDER BY sat_average_reading DESC) AS reading_rank,\n        RANK() OVER (ORDER BY sat_average_math DESC) AS math_rank,\n        RANK() OVER (ORDER BY sat_average_writing DESC) AS writing_rank\n    FROM base\n)\nSELECT\n    school_name,\n    street,\n    city,\n    state,\n    zip,\n    open_date,\n    status,\n    academic_year,\n    enrollment_k12,\n    frpm_count_k12,\n    frpm_eligibility_rate,\n    frpm_level,\n    sat_grade12_enrollment,\n    sat_test_takers,\n    sat_average_reading,\n    sat_average_math,\n    sat_average_writing,\n    sat_scores_1500_plus,\n    reading_rank,\n    math_rank,\n    writing_rank\nFROM ranked\nORDER BY frpm_level, school_name;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 5
+      },
+      "reference_result": {
+        "columns": [
+          "Zip",
+          "City",
+          "CharterSchoolName",
+          "Charter Funding Type",
+          "Enrollment",
+          "PercentFRPM",
+          "FRPMCategory",
+          "YearOpened",
+          "CurrentStatus",
+          "SATTestTakers",
+          "TotalSATScore",
+          "PercentageAbove1500",
+          "SATRanking",
+          "EnrollmentRanking"
+        ],
+        "row_count": 5,
+        "csv_sha256": "2fc27771166f184ecea0a3ac3f0adc25f1d1513c75a6d8f09956d08edd30e48f"
+      },
+      "submission_result": {
+        "columns": [
+          "school_name",
+          "street",
+          "city",
+          "state",
+          "zip",
+          "open_date",
+          "status",
+          "academic_year",
+          "enrollment_k12",
+          "frpm_count_k12",
+          "frpm_eligibility_rate",
+          "frpm_level",
+          "sat_grade12_enrollment",
+          "sat_test_takers",
+          "sat_average_reading",
+          "sat_average_math",
+          "sat_average_writing",
+          "sat_scores_1500_plus",
+          "reading_rank",
+          "math_rank",
+          "writing_rank"
+        ],
+        "row_count": 5,
+        "csv_sha256": "0594ae8f1e7d5a32cc0ca2f80a2edd1981783c31ea80fec22a0fc67e5fbc710e"
+      }
+    },
+    "bird:22": {
+      "db_id": "california_schools",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT sname AS school, NumTstTakr AS test_takers\nFROM satscores\nWHERE cname = 'Contra Costa'\n  AND rtype = 'S'\nORDER BY NumTstTakr DESC\nLIMIT 1;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "sname"
+        ],
+        "row_count": 1,
+        "csv_sha256": "a374e8d6ad697cb52b832d3577990df08953189676e00f188755602f1ab746b3"
+      },
+      "submission_result": {
+        "columns": [
+          "school",
+          "test_takers"
+        ],
+        "row_count": 1,
+        "csv_sha256": "1c27584eb3be9d8a293745f3699650fd9e51e37e90a2710e8120289f38c9a71d"
+      }
+    },
+    "bird:26": {
+      "db_id": "california_schools",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT s.School AS \"School Name\", s.Street, s.City, s.State, s.Zip AS \"ZIP Code\"\nFROM schools AS s\nJOIN frpm AS f ON f.CDSCode = s.CDSCode\nWHERE s.County = 'Monterey'\n  AND s.SOCType = 'High Schools (Public)'\n  AND f.\"FRPM Count (Ages 5-17)\" > 800\nORDER BY s.School;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "correct",
+        "correct": 1,
+        "rows": 6
+      },
+      "reference_result": {
+        "columns": [
+          "School Name",
+          "Street",
+          "City",
+          "State",
+          "Zip"
+        ],
+        "row_count": 6,
+        "csv_sha256": "b24ac587ad45bf356a6270010fea1ceb1b5d5666e0b1282a665ee5e10f2c33e3"
+      },
+      "submission_result": {
+        "columns": [
+          "School Name",
+          "Street",
+          "City",
+          "State",
+          "ZIP Code"
+        ],
+        "row_count": 6,
+        "csv_sha256": "05c04851ce4d65efca183151dd5a409ca2f983df17d1dbd8a0377f7e51832549"
+      }
+    },
+    "bird:84": {
+      "db_id": "california_schools",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH administrator_names AS (\n  SELECT AdmFName1 AS first_name, District\n  FROM schools\n  WHERE AdmFName1 IS NOT NULL AND TRIM(AdmFName1) <> ''\n  UNION ALL\n  SELECT AdmFName2, District\n  FROM schools\n  WHERE AdmFName2 IS NOT NULL AND TRIM(AdmFName2) <> ''\n  UNION ALL\n  SELECT AdmFName3, District\n  FROM schools\n  WHERE AdmFName3 IS NOT NULL AND TRIM(AdmFName3) <> ''\n),\nname_counts AS (\n  SELECT first_name, COUNT(*) AS administrator_count\n  FROM administrator_names\n  GROUP BY first_name\n),\nranked_names AS (\n  SELECT first_name, administrator_count,\n         ROW_NUMBER() OVER (ORDER BY administrator_count DESC, first_name) AS rank_num\n  FROM name_counts\n),\ntop_names AS (\n  SELECT first_name, administrator_count\n  FROM ranked_names\n  WHERE rank_num <= 2\n),\ntop_districts AS (\n  SELECT DISTINCT first_name, District\n  FROM administrator_names\n)\nSELECT t.first_name, t.administrator_count, d.District\nFROM top_names t\nJOIN top_districts d ON d.first_name = t.first_name\nORDER BY t.administrator_count DESC, t.first_name, d.District;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 219
+      },
+      "reference_result": {
+        "columns": [
+          "AdmFName1",
+          "District"
+        ],
+        "row_count": 215,
+        "csv_sha256": "2d140a885ee2a9408990262b0d234b3ce48973e98beb2cb5c89cd50fc01055e8"
+      },
+      "submission_result": {
+        "columns": [
+          "first_name",
+          "administrator_count",
+          "District"
+        ],
+        "row_count": 219,
+        "csv_sha256": "bd5c9a44bd76a24f5095d0929c9c41f3bfb3c6031d27bb80394d38e7bebe10c8"
+      }
+    },
+    "bird:110": {
+      "db_id": "financial",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT d.disp_id\nFROM trans AS t\nJOIN disp AS d ON d.account_id = t.account_id\nWHERE t.amount = 5100\n  AND t.date = '1998-09-02'"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "correct",
+        "correct": 1,
+        "rows": 4
+      },
+      "reference_result": {
+        "columns": [
+          "disp_id"
+        ],
+        "row_count": 4,
+        "csv_sha256": "49554c7e2b858726bcf44ca81bcb8942f092019fa0997b6a2a82aacf80db797e"
+      },
+      "submission_result": {
+        "columns": [
+          "disp_id"
+        ],
+        "row_count": 4,
+        "csv_sha256": "49554c7e2b858726bcf44ca81bcb8942f092019fa0997b6a2a82aacf80db797e"
+      }
+    },
+    "bird:120": {
+      "db_id": "financial",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT\n    c.client_id AS account_holder_client_id,\n    a.account_id,\n    a.frequency\nFROM account AS a\nJOIN district AS d ON d.district_id = a.district_id\nJOIN disp AS dp ON dp.account_id = a.account_id AND dp.type = 'OWNER'\nJOIN client AS c ON c.client_id = dp.client_id\nWHERE d.A3 = 'east Bohemia'\n  AND a.date >= '1995-01-01'\n  AND a.date < '2001-01-01'\nORDER BY a.account_id, c.client_id;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 364
+      },
+      "reference_result": {
+        "columns": [
+          "account_id",
+          "frequency"
+        ],
+        "row_count": 364,
+        "csv_sha256": "d0236ef1be4cdf42a2ab18348bb79a6a0c76fd3440f82b2e5f24bd8e60a29236"
+      },
+      "submission_result": {
+        "columns": [
+          "account_holder_client_id",
+          "account_id",
+          "frequency"
+        ],
+        "row_count": 364,
+        "csv_sha256": "61cad93418c42a37c68d25615e4661ca6b3c685ef2aa8e5e5cd1d728c89560e2"
+      }
+    },
+    "bird:148": {
+      "db_id": "financial",
+      "submission": {
+        "status": "failed",
+        "reason": "no_final_answer"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "failed",
+        "correct": 0,
+        "detail": "no_final_answer"
+      },
+      "reference_result": {
+        "columns": [
+          "account_id",
+          "district_name",
+          "account_open_date",
+          "gender",
+          "age",
+          "card_count",
+          "card_types",
+          "transaction_count",
+          "total_income",
+          "total_expense",
+          "max_balance",
+          "avg_balance",
+          "previous_loan_count",
+          "good_loans",
+          "bad_loans",
+          "credit_status",
+          "customer_priority",
+          "balance_rank"
+        ],
+        "row_count": 48,
+        "csv_sha256": "5aec0103d50f9c4697162251be88e0b69ccdb77455329b642b84094b2772dc00"
+      }
+    },
+    "bird:167": {
+      "db_id": "financial",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT DISTINCT d.client_id\nFROM card AS ca\nJOIN disp AS d ON d.disp_id = ca.disp_id\nWHERE ca.type = 'junior'\n  AND ca.issued >= '1997-01-01';"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "correct",
+        "correct": 1,
+        "rows": 96
+      },
+      "reference_result": {
+        "columns": [
+          "client_id"
+        ],
+        "row_count": 96,
+        "csv_sha256": "055ac381c3d139c5044ea436f078ff9fdf9134d8b1df2809c6265b5c906a3108"
+      },
+      "submission_result": {
+        "columns": [
+          "client_id"
+        ],
+        "row_count": 96,
+        "csv_sha256": "055ac381c3d139c5044ea436f078ff9fdf9134d8b1df2809c6265b5c906a3108"
+      }
+    },
+    "bird:194": {
+      "db_id": "financial",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT DISTINCT\n    cl.client_id,\n    CAST(\n        CAST(strftime('%Y', 'now') AS INTEGER)\n        - CAST(strftime('%Y', cl.birth_date) AS INTEGER)\n        - (strftime('%m-%d', 'now') < strftime('%m-%d', cl.birth_date))\n        AS INTEGER\n    ) AS age\nFROM client AS cl\nJOIN disp AS d ON d.client_id = cl.client_id\nJOIN card AS ca ON ca.disp_id = d.disp_id\nWHERE ca.type = 'gold'\n  AND d.type = 'OWNER';"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 88
+      },
+      "reference_result": {
+        "columns": [
+          "client_id",
+          "STRFTIME('%Y', CURRENT_TIMESTAMP) - STRFTIME('%Y', T3.birth_date)"
+        ],
+        "row_count": 88,
+        "csv_sha256": "8b4cc866c2ee30e2596b316e8e092e73701bb6b0154ec7ae5843b478cbcb24ce"
+      },
+      "submission_result": {
+        "columns": [
+          "client_id",
+          "age"
+        ],
+        "row_count": 88,
+        "csv_sha256": "dd238382e914c5600e508f3d5408748683ba3b2b565a287ddedd60225e2bf54b"
+      }
+    },
+    "bird:213": {
+      "db_id": "toxicology",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT bond_type\nFROM bond\nWHERE bond_id = 'TR004_8_20' OR bond_id = 'TR004_20_8'"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "bond_type"
+        ],
+        "row_count": 1,
+        "csv_sha256": "f92ba32dfef220799059bf5092dcc385939c9b589fa195f02d7d3e3d0caff86d"
+      },
+      "submission_result": {
+        "columns": [
+          "bond_type"
+        ],
+        "row_count": 1,
+        "csv_sha256": "f92ba32dfef220799059bf5092dcc385939c9b589fa195f02d7d3e3d0caff86d"
+      }
+    },
+    "bird:290": {
+      "db_id": "toxicology",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT DISTINCT element FROM atom WHERE molecule_id = 'TR151' AND element IN ('sn', 'pb', 'te') ORDER BY element"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "element"
+        ],
+        "row_count": 5,
+        "csv_sha256": "307a74e6526bfad88bee59064184fc7f3519717f11b16a885d18727a826143ac"
+      },
+      "submission_result": {
+        "columns": [
+          "element"
+        ],
+        "row_count": 1,
+        "csv_sha256": "a04b294f906554206939b2030c4e4f3b30d0b64d1b5bcdb9e0c1f7bc9bd3704b"
+      }
+    },
+    "bird:317": {
+      "db_id": "toxicology",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH molecule_flags AS (\n    SELECT\n        m.molecule_id,\n        m.label,\n        MAX(CASE WHEN a.element = 'cl' THEN 1 ELSE 0 END) AS has_chlorine\n    FROM molecule AS m\n    LEFT JOIN atom AS a\n        ON a.molecule_id = m.molecule_id\n    GROUP BY m.molecule_id, m.label\n)\nSELECT\n    100.0 * SUM(CASE WHEN label = '+' AND has_chlorine = 1 THEN 1 ELSE 0 END)\n        / NULLIF(COUNT(*), 0) AS percentage\nFROM molecule_flags;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "percentage"
+        ],
+        "row_count": 1,
+        "csv_sha256": "f5e1580e17ef6bc393ac4970ac1d85a22efeb177247ae87ddef6dff6076bf6dc"
+      },
+      "submission_result": {
+        "columns": [
+          "percentage"
+        ],
+        "row_count": 1,
+        "csv_sha256": "f5e1580e17ef6bc393ac4970ac1d85a22efeb177247ae87ddef6dff6076bf6dc"
+      }
+    },
+    "bird:331": {
+      "db_id": "toxicology",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT COUNT(*) AS carcinogenic_molecule_count\nFROM molecule\nWHERE label = '+';"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "COUNT(T.molecule_id)"
+        ],
+        "row_count": 1,
+        "csv_sha256": "6f2493971aa41cd982fcbf9f41c0efa9d36a8c98db4421f4121d0cc0f497d963"
+      },
+      "submission_result": {
+        "columns": [
+          "carcinogenic_molecule_count"
+        ],
+        "row_count": 1,
+        "csv_sha256": "eb2918460446cf275bee6b123d3ea9aed25bab0833ad6b186ccc9ccd26faf3dd"
+      }
+    },
+    "bird:398": {
+      "db_id": "card_games",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT SUM(convertedManaCost) AS total_unconverted_mana_cost\nFROM cards\nWHERE artist = 'Rob Alexander';"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "manaCost"
+        ],
+        "row_count": 565,
+        "csv_sha256": "f4b16cce888f06eb054e1f8ec829a5e31bfeacaf7a6169a0112d58005b76e675"
+      },
+      "submission_result": {
+        "columns": [
+          "total_unconverted_mana_cost"
+        ],
+        "row_count": 1,
+        "csv_sha256": "a30a564aa9e2fd4c1a71152f5041c8c0524a07bcec53dc24fbafe2dd3188acfb"
+      }
+    },
+    "bird:446": {
+      "db_id": "card_games",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT 100.0 * SUM(CASE WHEN c.convertedManaCost = 10 THEN 1 ELSE 0 END)\n       / NULLIF(COUNT(c.convertedManaCost), 0) AS percentage\nFROM cards AS c\nJOIN sets AS s ON s.code = c.setCode\nWHERE s.name = 'Abyssal Horror';"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "CAST(SUM(CASE WHEN T1.convertedManaCost = 10 THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(T1.id)",
+          "name"
+        ],
+        "row_count": 1,
+        "csv_sha256": "938b2149dfa5c34e5581b87583cc648eaf3a171f8dedb1d88c7fa34549f0c39e"
+      },
+      "submission_result": {
+        "columns": [
+          "percentage"
+        ],
+        "row_count": 1,
+        "csv_sha256": "c14cf524c66246678ca49ffece93cf8138b7066dd92a4d4406e4653f7fdf1b03"
+      }
+    },
+    "bird:454": {
+      "db_id": "card_games",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT COUNT(*) AS count_unknown_power\nFROM cards\nWHERE borderColor = 'white'\n  AND (power = '*' OR power IS NULL);"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "SUM(CASE WHEN power = '*' OR power IS NULL THEN 1 ELSE 0 END)"
+        ],
+        "row_count": 1,
+        "csv_sha256": "c1d3c54b3c1159e535d83936bfb2eaa99ed6a76d788fe8c37eddc24fe2b553ca"
+      },
+      "submission_result": {
+        "columns": [
+          "count_unknown_power"
+        ],
+        "row_count": 1,
+        "csv_sha256": "9a8165f9a6790c0524fdd52c5ded8fb803783b9882420b87a06e263481ffeb92"
+      }
+    },
+    "bird:479": {
+      "db_id": "card_games",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT COUNT(*) AS count\nFROM cards AS c\nJOIN sets AS s ON c.setCode = s.code\nWHERE s.name = 'Coldsnap'\n  AND c.convertedManaCost > 5\n  AND (c.power = '*' OR c.power IS NULL);"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "SUM(CASE WHEN T1.power LIKE '*' OR T1.power IS NULL THEN 1 ELSE 0 END)"
+        ],
+        "row_count": 1,
+        "csv_sha256": "7e26ac51829ee48681119963ca2bc276d97140da3ecc3f2e5617e8bd0fcbc02a"
+      },
+      "submission_result": {
+        "columns": [
+          "count"
+        ],
+        "row_count": 1,
+        "csv_sha256": "aa252dea46ae95aa85e38968ba7917936c936fbcfbe92b69672698cfefffe508"
+      }
+    },
+    "bird:523": {
+      "db_id": "card_games",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH period_sets AS (\n  SELECT id, code\n  FROM sets\n  WHERE releaseDate >= '2012-01-01'\n    AND releaseDate <= '2015-12-31'\n),\nyearly_counts AS (\n  SELECT substr(releaseDate, 1, 4) AS release_year,\n         COUNT(id) AS set_count\n  FROM sets\n  WHERE releaseDate >= '2012-01-01'\n    AND releaseDate <= '2015-12-31'\n  GROUP BY substr(releaseDate, 1, 4)\n),\nlanguage_counts AS (\n  SELECT c.name AS language, COUNT(*) AS card_count\n  FROM cards AS c\n  JOIN period_sets AS ps ON c.setCode = ps.code\n  WHERE c.name IS NOT NULL\n  GROUP BY c.name\n),\nranked_languages AS (\n  SELECT language,\n         RANK() OVER (ORDER BY card_count DESC) AS language_rank\n  FROM language_counts\n)\nSELECT (SELECT AVG(set_count) FROM yearly_counts) AS annual_average_sets,\n       (SELECT GROUP_CONCAT(language, ', ')\n        FROM ranked_languages\n        WHERE language_rank = 1) AS common_language;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "(CAST(SUM(T1.id) AS REAL) / COUNT(T1.id)) / 4",
+          "language"
+        ],
+        "row_count": 1,
+        "csv_sha256": "c573c98b56c20a0077b41065c89a84fbf12f161a20cae18072790d7d4f26d6a7"
+      },
+      "submission_result": {
+        "columns": [
+          "annual_average_sets",
+          "common_language"
+        ],
+        "row_count": 1,
+        "csv_sha256": "aa89385adc2cd677767a1b69df0924c62d8c87bd96e9f3d075841222131a467d"
+      }
+    },
+    "bird:546": {
+      "db_id": "codebase_community",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT DISTINCT u.DisplayName\nFROM users AS u\nJOIN posts AS p ON p.OwnerUserId = u.Id\nWHERE p.ClosedDate IS NOT NULL;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "correct",
+        "correct": 1,
+        "rows": 1335
+      },
+      "reference_result": {
+        "columns": [
+          "DisplayName"
+        ],
+        "row_count": 1335,
+        "csv_sha256": "e768b8f0dfd5382678d96907e26ca7f88d563d7e00c2e87564302bf05f8a7510"
+      },
+      "submission_result": {
+        "columns": [
+          "DisplayName"
+        ],
+        "row_count": 1335,
+        "csv_sha256": "e768b8f0dfd5382678d96907e26ca7f88d563d7e00c2e87564302bf05f8a7510"
+      }
+    },
+    "bird:586": {
+      "db_id": "codebase_community",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT DISTINCT u.DisplayName\nFROM votes AS v\nJOIN posts AS p ON p.Id = v.PostId\nJOIN users AS u ON u.Id = v.UserId\nWHERE v.BountyAmount = 50\n  AND p.Title LIKE '%variance%';"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 2
+      },
+      "reference_result": {
+        "columns": [
+          "DisplayName",
+          "Title"
+        ],
+        "row_count": 2,
+        "csv_sha256": "a32bc2c0e9b005f739c9ec0d5b9be722b70c7f47c5bf77b6336fe777d439fca2"
+      },
+      "submission_result": {
+        "columns": [
+          "DisplayName"
+        ],
+        "row_count": 2,
+        "csv_sha256": "b64a2463a5675aabd434700de1bd72a73968b4c7050a9da6c87d5c0433814b7a"
+      }
+    },
+    "bird:634": {
+      "db_id": "codebase_community",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH selected_authors AS (\n    SELECT Id, DisplayName\n    FROM users\n    WHERE DisplayName IN ('Harvey Motulsky', 'Noah Snyder')\n),\nauthor_views AS (\n    SELECT u.DisplayName, SUM(p.ViewCount) AS total_view_count\n    FROM selected_authors u\n    JOIN posts p ON p.OwnerUserId = u.Id\n    GROUP BY u.Id, u.DisplayName\n)\nSELECT DisplayName, total_view_count\nFROM author_views\nWHERE total_view_count = (SELECT MAX(total_view_count) FROM author_views);"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "DisplayName"
+        ],
+        "row_count": 1,
+        "csv_sha256": "35ec3489768701012c3ff0ef566452b4efda585df1e76f5d97b7763873035bea"
+      },
+      "submission_result": {
+        "columns": [
+          "DisplayName",
+          "total_view_count"
+        ],
+        "row_count": 1,
+        "csv_sha256": "dfef0605552991f0c21ec37687b5ec04a5e01b3c7babc5acfac5bdcf87fed9b3"
+      }
+    },
+    "bird:683": {
+      "db_id": "codebase_community",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT\n  100.0 * SUM(CASE WHEN u.Reputation > 1000 THEN 1 ELSE 0 END) / COUNT(*) AS percentage\nFROM posts AS p\nLEFT JOIN users AS u ON u.Id = p.OwnerUserId\nWHERE p.CreaionDate >= '2011-01-01'\n  AND p.CreaionDate < '2012-01-01';"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "(SUM(IIF(STRFTIME('%Y', T2.CreaionDate) = '2011' AND T1.Reputation > 1000, 1, 0)) * 100.0) \n    / COUNT(IIF(STRFTIME('%Y', T2.CreaionDate) = '2011', 1, NULL))"
+        ],
+        "row_count": 1,
+        "csv_sha256": "3fb3ac2da007825b062a257df55fd84a773e0dc3c61633c865385e31dc0800ed"
+      },
+      "submission_result": {
+        "columns": [
+          "percentage"
+        ],
+        "row_count": 1,
+        "csv_sha256": "7d0cb24929e26beb813f340f3c17d4207a5063bcfabe88d06946d55d8b5d284f"
+      }
+    },
+    "bird:694": {
+      "db_id": "codebase_community",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH target_post AS (\n    SELECT Id\n    FROM posts\n    WHERE Title = 'Analysing wind data with R'\n),\nlatest_comments AS (\n    SELECT c.Text,\n           COALESCE(c.UserDisplayName, u.DisplayName) AS DisplayName,\n           c.CreationDate\n    FROM comments AS c\n    JOIN target_post AS p ON p.Id = c.PostId\n    LEFT JOIN users AS u ON u.Id = c.UserId\n    ORDER BY c.CreationDate DESC\n    LIMIT 10\n)\nSELECT Text, DisplayName\nFROM latest_comments\nORDER BY CreationDate DESC;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "correct",
+        "correct": 1,
+        "rows": 10
+      },
+      "reference_result": {
+        "columns": [
+          "Text",
+          "DisplayName"
+        ],
+        "row_count": 10,
+        "csv_sha256": "f9c611994935fde67e08a1d30872546c32de1f0395694dcea120c7f6077591be"
+      },
+      "submission_result": {
+        "columns": [
+          "Text",
+          "DisplayName"
+        ],
+        "row_count": 10,
+        "csv_sha256": "f9c611994935fde67e08a1d30872546c32de1f0395694dcea120c7f6077591be"
+      }
+    },
+    "bird:744": {
+      "db_id": "superhero",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH publisher_counts AS (\n    SELECT p.publisher_name, COUNT(*) AS superhero_count\n    FROM superhero AS s\n    JOIN publisher AS p ON p.id = s.publisher_id\n    WHERE p.publisher_name IN ('DC Comics', 'Marvel Comics')\n    GROUP BY p.publisher_name\n)\nSELECT SUM(CASE WHEN publisher_name = 'Marvel Comics' THEN superhero_count ELSE 0 END)\n     - SUM(CASE WHEN publisher_name = 'DC Comics' THEN superhero_count ELSE 0 END) AS difference\nFROM publisher_counts;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "SUM(CASE WHEN T2.publisher_name = 'Marvel Comics' THEN 1 ELSE 0 END) - SUM(CASE WHEN T2.publisher_name = 'DC Comics' THEN 1 ELSE 0 END)"
+        ],
+        "row_count": 1,
+        "csv_sha256": "3280576a02186fca2398ec72ebab10e041206cbbf4ca27c7ef8efabe48952a65"
+      },
+      "submission_result": {
+        "columns": [
+          "difference"
+        ],
+        "row_count": 1,
+        "csv_sha256": "885922a214ebfd89e028b725a275a9b2aa5816373c9f014ebebf5811f85d3746"
+      }
+    },
+    "bird:753": {
+      "db_id": "superhero",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT s.superhero_name\nFROM superhero AS s\nJOIN colour AS c ON c.id = s.eye_colour_id\nWHERE s.height_cm BETWEEN 170 AND 190\n  AND c.colour = 'No Colour'"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "correct",
+        "correct": 1,
+        "rows": 15
+      },
+      "reference_result": {
+        "columns": [
+          "superhero_name"
+        ],
+        "row_count": 15,
+        "csv_sha256": "df95fc0453f2b1ae281e79ded1dd51fcb2475fd8e99aacb29278081e9e6e90d7"
+      },
+      "submission_result": {
+        "columns": [
+          "superhero_name"
+        ],
+        "row_count": 15,
+        "csv_sha256": "df95fc0453f2b1ae281e79ded1dd51fcb2475fd8e99aacb29278081e9e6e90d7"
+      }
+    },
+    "bird:775": {
+      "db_id": "superhero",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT 100.0 * SUM(CASE WHEN c.colour = 'Blue' THEN 1 ELSE 0 END) / COUNT(*) AS percentage_blue_female_superheroes\nFROM superhero AS s\nJOIN gender AS g ON s.gender_id = g.id\nLEFT JOIN colour AS c ON s.skin_colour_id = c.id\nWHERE g.gender = 'Female';"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "CAST(COUNT(CASE WHEN T3.colour = 'Blue' THEN T1.id ELSE NULL END) AS REAL) * 100 / COUNT(T1.id)"
+        ],
+        "row_count": 1,
+        "csv_sha256": "39904f3d1c0628547c5ef3e5364bd36a31b254e856c3950f9d14c3ed1edaefe0"
+      },
+      "submission_result": {
+        "columns": [
+          "percentage_blue_female_superheroes"
+        ],
+        "row_count": 1,
+        "csv_sha256": "aeae4db9ac4a9759e83bb261d888c85fb21d8cd3dc8cbdc0ccca19ac35b5fbf6"
+      }
+    },
+    "bird:777": {
+      "db_id": "superhero",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT g.gender\nFROM superhero AS s\nJOIN gender AS g ON g.id = s.gender_id\nWHERE s.superhero_name = 'Agent 13';"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "gender"
+        ],
+        "row_count": 1,
+        "csv_sha256": "2b4769cebfde826fcc1031c94e2deacac4961277e01a9c80afafb54882b60fa6"
+      },
+      "submission_result": {
+        "columns": [
+          "gender"
+        ],
+        "row_count": 1,
+        "csv_sha256": "2b4769cebfde826fcc1031c94e2deacac4961277e01a9c80afafb54882b60fa6"
+      }
+    },
+    "bird:816": {
+      "db_id": "superhero",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT s.superhero_name\nFROM superhero AS s\nJOIN hero_attribute AS ha ON ha.hero_id = s.id\nWHERE ha.attribute_value BETWEEN 75 AND 80"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "correct",
+        "correct": 1,
+        "rows": 366
+      },
+      "reference_result": {
+        "columns": [
+          "superhero_name"
+        ],
+        "row_count": 366,
+        "csv_sha256": "527c7619fd42b0f23fa96826c569f1c2a201d16499849ef05aed7f259a24220e"
+      },
+      "submission_result": {
+        "columns": [
+          "superhero_name"
+        ],
+        "row_count": 366,
+        "csv_sha256": "527c7619fd42b0f23fa96826c569f1c2a201d16499849ef05aed7f259a24220e"
+      }
+    },
+    "bird:897": {
+      "db_id": "formula_1",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH driver_wins AS (\n  SELECT driverId, MAX(wins) AS max_wins\n  FROM driverStandings\n  GROUP BY driverId\n),\ntop_winners AS (\n  SELECT driverId, max_wins\n  FROM driver_wins\n  WHERE max_wins = (SELECT MAX(max_wins) FROM driver_wins)\n),\nmax_points AS (\n  SELECT driverId, MAX(points) AS max_points\n  FROM driverStandings\n  GROUP BY driverId\n)\nSELECT d.forename || ' ' || d.surname AS full_name,\n       d.nationality,\n       tw.max_wins,\n       mp.max_points\nFROM top_winners tw\nJOIN drivers d ON d.driverId = tw.driverId\nJOIN max_points mp ON mp.driverId = tw.driverId\nORDER BY d.driverId;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 2
+      },
+      "reference_result": {
+        "columns": [
+          "forename",
+          "surname",
+          "nationality",
+          "MAX(T2.points)"
+        ],
+        "row_count": 1,
+        "csv_sha256": "f981601787fbc970f76b9d02c2f9f6c2b5cc52b29f7f60668e747a89de89fcf2"
+      },
+      "submission_result": {
+        "columns": [
+          "full_name",
+          "nationality",
+          "max_wins",
+          "max_points"
+        ],
+        "row_count": 2,
+        "csv_sha256": "2b05e7056482700216905984ec8d9680d7092f47565ab5d9407cde1bb561722b"
+      }
+    },
+    "bird:921": {
+      "db_id": "formula_1",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT r.year, r.round, r.name AS race_name, r.date, r.url AS race_url\nFROM races AS r\nJOIN circuits AS c ON c.circuitId = r.circuitId\nWHERE c.name = 'Silverstone Circuit'\nORDER BY r.date, r.round;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 51
+      },
+      "reference_result": {
+        "columns": [
+          "url"
+        ],
+        "row_count": 1,
+        "csv_sha256": "dec16a0edd51d354f247a49a70ca6bd81e12d9fb6f8861458bdd1a40e248116b"
+      },
+      "submission_result": {
+        "columns": [
+          "year",
+          "round",
+          "race_name",
+          "date",
+          "race_url"
+        ],
+        "row_count": 51,
+        "csv_sha256": "09bec9db0421ebacbc3365f45f10bd143a9830afa38df29de593bbe54ebc8f6a"
+      }
+    },
+    "bird:999": {
+      "db_id": "formula_1",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH fastest AS (\n  SELECT MIN(milliseconds) AS milliseconds\n  FROM lapTimes\n)\nSELECT DISTINCT races.name\nFROM lapTimes\nJOIN races ON races.raceId = lapTimes.raceId\nJOIN fastest ON lapTimes.milliseconds = fastest.milliseconds;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "name"
+        ],
+        "row_count": 1,
+        "csv_sha256": "1d8b47b7d39c5c2b3c1f9978f6115966277e0ae6137667cbc9464b21da4eb7ee"
+      },
+      "submission_result": {
+        "columns": [
+          "name"
+        ],
+        "row_count": 1,
+        "csv_sha256": "1d8b47b7d39c5c2b3c1f9978f6115966277e0ae6137667cbc9464b21da4eb7ee"
+      }
+    },
+    "bird:1014": {
+      "db_id": "formula_1",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH circuit_laps AS (\n    SELECT\n        c.circuitId,\n        c.name AS circuit_name,\n        c.country,\n        lt.driverId,\n        lt.milliseconds,\n        ROW_NUMBER() OVER (\n            PARTITION BY c.circuitId\n            ORDER BY lt.milliseconds, r.date, r.raceId, lt.lap, lt.driverId\n        ) AS rn\n    FROM circuits AS c\n    JOIN races AS r ON r.circuitId = c.circuitId\n    JOIN lapTimes AS lt ON lt.raceId = r.raceId\n    WHERE c.country = 'Italy'\n      AND lt.milliseconds IS NOT NULL\n)\nSELECT\n    cl.circuit_name,\n    cl.country,\n    d.forename || ' ' || d.surname AS driver,\n    cl.milliseconds AS lap_record_milliseconds\nFROM circuit_laps AS cl\nJOIN drivers AS d ON d.driverId = cl.driverId\nWHERE cl.rn = 1\nORDER BY cl.circuit_name;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 2
+      },
+      "reference_result": {
+        "columns": [
+          "circuit_name",
+          "lap_record"
+        ],
+        "row_count": 2,
+        "csv_sha256": "ce353b41eb25dce7461d3874e54e16821d9ce11799bb02ca8bf570cf09be1870"
+      },
+      "submission_result": {
+        "columns": [
+          "circuit_name",
+          "country",
+          "driver",
+          "lap_record_milliseconds"
+        ],
+        "row_count": 2,
+        "csv_sha256": "ed925810e89a50eaf00bea86c87bc9f8d2cdfbaa20f7dda9f05b79963f9190d7"
+      }
+    },
+    "bird:1032": {
+      "db_id": "european_football_2",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT l.name AS league_name, COUNT(m.league_id) AS match_count\nFROM Match AS m\nJOIN League AS l ON l.id = m.league_id\nGROUP BY m.league_id\nORDER BY match_count DESC\nLIMIT 1;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "name",
+          "max_count"
+        ],
+        "row_count": 1,
+        "csv_sha256": "e0a3693ca0bb53d7e26e52e0ab4dfc53f844d210032e2fb8bd2b2a4f92ad968c"
+      },
+      "submission_result": {
+        "columns": [
+          "league_name",
+          "match_count"
+        ],
+        "row_count": 1,
+        "csv_sha256": "ce70fbb868338173f764c3ca8cd1e8a8a0bad04635cd68d8046997fa491f3204"
+      }
+    },
+    "bird:1034": {
+      "db_id": "european_football_2",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH player_max AS (\n  SELECT player_api_id, MAX(overall_rating) AS max_rating\n  FROM Player_Attributes\n  WHERE substr(date, 1, 4) = '2010'\n  GROUP BY player_api_id\n),\nhighest AS (\n  SELECT MAX(max_rating) AS highest_rating\n  FROM player_max\n)\nSELECT player_max.player_api_id\nFROM player_max\nJOIN highest ON player_max.max_rating = highest.highest_rating;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 2
+      },
+      "reference_result": {
+        "columns": [
+          "player_api_id"
+        ],
+        "row_count": 1,
+        "csv_sha256": "8690a8ec5a6d401d15ce46d08dba5692d2bcd44287d15083f8d2fed8c578516c"
+      },
+      "submission_result": {
+        "columns": [
+          "player_api_id"
+        ],
+        "row_count": 2,
+        "csv_sha256": "879e67292170657c80a7d7743238a461d0eedf5e8b177d7e3f54d031c46c416b"
+      }
+    },
+    "bird:1047": {
+      "db_id": "european_football_2",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT pa.heading_accuracy\nFROM Player_Attributes AS pa\nJOIN Player AS p ON p.player_api_id = pa.player_api_id\nWHERE p.player_name = 'Francois Affolter'\n  AND pa.date = '2014-09-18 00:00:00';"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "heading_accuracy"
+        ],
+        "row_count": 1,
+        "csv_sha256": "297db5778e830a9a1b0bcb0bbf56173ec51b5412a6ea5ab0ba76828a31df058a"
+      },
+      "submission_result": {
+        "columns": [
+          "heading_accuracy"
+        ],
+        "row_count": 1,
+        "csv_sha256": "297db5778e830a9a1b0bcb0bbf56173ec51b5412a6ea5ab0ba76828a31df058a"
+      }
+    },
+    "bird:1071": {
+      "db_id": "european_football_2",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT t.team_short_name\nFROM Team_Attributes AS a\nJOIN Team AS t ON t.team_api_id = a.team_api_id\nWHERE a.buildUpPlaySpeed = 31\n  AND a.buildUpPlayDribbling = 53\n  AND a.buildUpPlayPassing = 32;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "correct",
+        "correct": 1,
+        "rows": 2
+      },
+      "reference_result": {
+        "columns": [
+          "team_short_name"
+        ],
+        "row_count": 1,
+        "csv_sha256": "296c0ee80a68c1ff2cd84773d922b511e702612d21ae166f656483f52426d8ab"
+      },
+      "submission_result": {
+        "columns": [
+          "team_short_name"
+        ],
+        "row_count": 2,
+        "csv_sha256": "2dd4c57fc5ac1de9d9e6e85fb148ab9d978e0df9847762789f192b1c7d9193de"
+      }
+    },
+    "bird:1179": {
+      "db_id": "thrombosis_prediction",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT e.\"aCL IgM\" AS \"anti-Cardiolipin antibody concentration status\"\nFROM Patient AS p\nJOIN Examination AS e ON e.ID = p.ID\nWHERE p.Diagnosis = 'SLE'\n  AND p.Description = '1994-02-19'\n  AND e.\"Examination Date\" = '1993-11-12';"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "aCL IgA",
+          "aCL IgG",
+          "aCL IgM"
+        ],
+        "row_count": 1,
+        "csv_sha256": "6f96f925ef5685ad92534cf6e6fdbb4e81e22cc97857152efd84237972722e41"
+      },
+      "submission_result": {
+        "columns": [
+          "anti-Cardiolipin antibody concentration status"
+        ],
+        "row_count": 1,
+        "csv_sha256": "03ab0b5444688b5317a70fc109050624783b3954143a2cccd1fa6ef5fb2bad2c"
+      }
+    },
+    "bird:1219": {
+      "db_id": "thrombosis_prediction",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH latest_lab AS (\n    SELECT\n        l.ID,\n        l.Date,\n        l.UA,\n        ROW_NUMBER() OVER (\n            PARTITION BY l.ID\n            ORDER BY l.Date DESC\n        ) AS rn\n    FROM Laboratory AS l\n)\nSELECT AVG(latest_lab.UA) AS average_UA_index\nFROM latest_lab\nJOIN Patient AS p ON p.ID = latest_lab.ID\nWHERE latest_lab.rn = 1\n  AND latest_lab.UA IS NOT NULL\n  AND (\n      (p.SEX = 'M' AND latest_lab.UA < 8.0)\n      OR (p.SEX = 'F' AND latest_lab.UA < 6.5)\n  );"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "AVG(T2.UA)"
+        ],
+        "row_count": 1,
+        "csv_sha256": "9ce2a9e9fc2618639a09c8c9ea2cf768e3620b1c185c22c18967ed281146baf8"
+      },
+      "submission_result": {
+        "columns": [
+          "average_UA_index"
+        ],
+        "row_count": 1,
+        "csv_sha256": "d1e482d0e16e030af8dc37c775976cfec3965869f5d5680f9cdfcb2adc617ed6"
+      }
+    },
+    "bird:1268": {
+      "db_id": "thrombosis_prediction",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH abnormal_patients AS (\n  SELECT p.ID, p.Birthday\n  FROM Patient AS p\n  JOIN Laboratory AS l ON l.ID = p.ID\n  WHERE l.SM NOT IN ('negative', '0')\n  GROUP BY p.ID, p.Birthday\n)\nSELECT ID\nFROM abnormal_patients\nORDER BY Birthday DESC\nLIMIT 3;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 3
+      },
+      "reference_result": {
+        "columns": [
+          "ID"
+        ],
+        "row_count": 3,
+        "csv_sha256": "b1c22a53ff68849e37fcb9e970f2c6a49e8684e62bc197b7ffa7ecb7ee4c1697"
+      },
+      "submission_result": {
+        "columns": [
+          "ID"
+        ],
+        "row_count": 3,
+        "csv_sha256": "98cd9d19578e94762cef9e6a750ff298072419009447002c6074359bdc7d6f5d"
+      }
+    },
+    "bird:1295": {
+      "db_id": "thrombosis_prediction",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH high_bilirubin_patients AS (\n  SELECT DISTINCT ID\n  FROM Laboratory\n  WHERE \"T-BIL\" >= 2.0\n),\nperipheral_pattern_patients AS (\n  SELECT DISTINCT ID\n  FROM Examination\n  WHERE \"ANA Pattern\" LIKE '%P%'\n)\nSELECT COUNT(*) AS patient_count\nFROM high_bilirubin_patients h\nJOIN peripheral_pattern_patients p ON p.ID = h.ID;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "COUNT(T1.ID)"
+        ],
+        "row_count": 1,
+        "csv_sha256": "85f991b9b448a6958e76ba34033c3c8fc8d7e46726794568e6d8b71604ec69c5"
+      },
+      "submission_result": {
+        "columns": [
+          "patient_count"
+        ],
+        "row_count": 1,
+        "csv_sha256": "4968f6e0168988a3898d77453dc4ea49511bce7fc185bfda7038dae7e0821dfe"
+      }
+    },
+    "bird:1331": {
+      "db_id": "student_club",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT i.amount\nFROM income AS i\nJOIN member AS m ON m.member_id = i.link_to_member\nWHERE m.position = 'Vice President';"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "amount"
+        ],
+        "row_count": 1,
+        "csv_sha256": "d7ad4e9944e616b6ae4c87f8d8f232cef82fac810b38dc2ca644e564d6b08bfc"
+      },
+      "submission_result": {
+        "columns": [
+          "amount"
+        ],
+        "row_count": 1,
+        "csv_sha256": "d7ad4e9944e616b6ae4c87f8d8f232cef82fac810b38dc2ca644e564d6b08bfc"
+      }
+    },
+    "bird:1357": {
+      "db_id": "student_club",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT i.date_received\nFROM member AS m\nJOIN income AS i ON i.link_to_member = m.member_id\nWHERE m.first_name = 'Connor'\n  AND m.last_name = 'Hilton'\n  AND i.source = 'Dues'"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "correct",
+        "correct": 1,
+        "rows": 2
+      },
+      "reference_result": {
+        "columns": [
+          "date_received"
+        ],
+        "row_count": 2,
+        "csv_sha256": "99041f6cf6af617d3abc7a2f2835b2a2b6d77c3431a79384ecf968edc52bcbd3"
+      },
+      "submission_result": {
+        "columns": [
+          "date_received"
+        ],
+        "row_count": 2,
+        "csv_sha256": "99041f6cf6af617d3abc7a2f2835b2a2b6d77c3431a79384ecf968edc52bcbd3"
+      }
+    },
+    "bird:1359": {
+      "db_id": "student_club",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH event_budgets AS (\n  SELECT e.event_name, SUM(b.amount) AS amount_total\n  FROM budget AS b\n  JOIN event AS e ON e.event_id = b.link_to_event\n  WHERE b.category = 'Advertisement'\n    AND e.event_name IN ('Yearly Kickoff', 'October Meeting')\n  GROUP BY e.event_name\n)\nSELECT\n  MAX(CASE WHEN event_name = 'Yearly Kickoff' THEN amount_total END) * 1.0 /\n  MAX(CASE WHEN event_name = 'October Meeting' THEN amount_total END) AS times_more\nFROM event_budgets;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "CAST(SUM(CASE WHEN T2.event_name = 'Yearly Kickoff' THEN T1.amount ELSE 0 END) AS REAL) / SUM(CASE WHEN T2.event_name = 'October Meeting' THEN T1.amount ELSE 0 END)"
+        ],
+        "row_count": 1,
+        "csv_sha256": "bd971262fe53490f48bbf0b02bfb0355e00e600dad94562f5ec57cc5c86f5c40"
+      },
+      "submission_result": {
+        "columns": [
+          "times_more"
+        ],
+        "row_count": 1,
+        "csv_sha256": "6ba53a826123cef980327523023616282916652dba9bb4fbabcc985e5e451e48"
+      }
+    },
+    "bird:1435": {
+      "db_id": "student_club",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT event_name\nFROM event\nWHERE type = 'Game'\n  AND status = 'Closed'\n  AND event_date >= '2019-03-15'\n  AND event_date < '2020-03-21'"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "correct",
+        "correct": 1,
+        "rows": 3
+      },
+      "reference_result": {
+        "columns": [
+          "event_name"
+        ],
+        "row_count": 2,
+        "csv_sha256": "bd634c7fe880de414099b6b9552de84cecc0e846656a0455b817fce95733b93b"
+      },
+      "submission_result": {
+        "columns": [
+          "event_name"
+        ],
+        "row_count": 3,
+        "csv_sha256": "cdc89dac3bc5abcb8bb4b24f3495bc95c3867458ce5692251bb562223df47369"
+      }
+    },
+    "bird:1464": {
+      "db_id": "student_club",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT m.first_name, m.last_name, i.amount\nFROM income AS i\nJOIN member AS m ON m.member_id = i.link_to_member\nWHERE i.date_received = '2019-09-09';"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "correct",
+        "correct": 1,
+        "rows": 2
+      },
+      "reference_result": {
+        "columns": [
+          "first_name",
+          "last_name",
+          "amount"
+        ],
+        "row_count": 2,
+        "csv_sha256": "a2407b31874727d1d2025ddd22399b68af60b07cc2b5767731f5c1a24bf4fa25"
+      },
+      "submission_result": {
+        "columns": [
+          "first_name",
+          "last_name",
+          "amount"
+        ],
+        "row_count": 2,
+        "csv_sha256": "a2407b31874727d1d2025ddd22399b68af60b07cc2b5767731f5c1a24bf4fa25"
+      }
+    },
+    "bird:1482": {
+      "db_id": "debit_card_specializing",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH yearly AS (\n  SELECT\n    c.Segment,\n    substr(y.Date, 1, 4) AS year,\n    SUM(y.Consumption) AS consumption\n  FROM yearmonth AS y\n  JOIN customers AS c ON c.CustomerID = y.CustomerID\n  WHERE substr(y.Date, 1, 4) IN ('2012', '2013')\n    AND c.Segment IN ('SME', 'LAM', 'KAM')\n    AND c.Currency = 'EUR'\n  GROUP BY c.Segment, substr(y.Date, 1, 4)\n),\nchanges AS (\n  SELECT\n    Segment,\n    MAX(CASE WHEN year = '2012' THEN consumption END) AS consumption_2012,\n    MAX(CASE WHEN year = '2013' THEN consumption END) AS consumption_2013\n  FROM yearly\n  GROUP BY Segment\n),\npercentages AS (\n  SELECT\n    Segment,\n    (consumption_2013 - consumption_2012) * 100.0 / consumption_2012\n      AS percentage_increase\n  FROM changes\n  WHERE consumption_2012 IS NOT NULL\n    AND consumption_2013 IS NOT NULL\n)\nSELECT Segment, percentage_increase\nFROM percentages\nWHERE percentage_increase = (SELECT MAX(percentage_increase) FROM percentages)\n   OR percentage_increase = (SELECT MIN(percentage_increase) FROM percentages)\nORDER BY percentage_increase DESC;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 2
+      },
+      "reference_result": {
+        "columns": [
+          "SME_Percentage",
+          "LAM_Percentage",
+          "KAM_Percentage"
+        ],
+        "row_count": 1,
+        "csv_sha256": "653d9bccc5526f25df3083f7f518097ff62660fe0450f1df2f5948d3949213d5"
+      },
+      "submission_result": {
+        "columns": [
+          "Segment",
+          "percentage_increase"
+        ],
+        "row_count": 2,
+        "csv_sha256": "a4b0d15fc12be07dab8ccf0017fea08f0ce5c8e49a700f45970ca19b0ed9f360"
+      }
+    },
+    "bird:1506": {
+      "db_id": "debit_card_specializing",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT DISTINCT p.Description\nFROM transactions_1k AS t\nJOIN gasstations AS g ON g.GasStationID = t.GasStationID\nJOIN products AS p ON p.ProductID = t.ProductID\nWHERE g.Country = 'CZE'\nORDER BY p.Description;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "correct",
+        "correct": 1,
+        "rows": 21
+      },
+      "reference_result": {
+        "columns": [
+          "Description"
+        ],
+        "row_count": 21,
+        "csv_sha256": "26126d5c128159537f70bef8d08e1305312137796232f8a85ccbe20dfe78bec6"
+      },
+      "submission_result": {
+        "columns": [
+          "Description"
+        ],
+        "row_count": 21,
+        "csv_sha256": "7f06625eed7ea3319b3a1429f2c1baf1bc58784c61e47a7aeee560f114461d01"
+      }
+    },
+    "bird:1520": {
+      "db_id": "debit_card_specializing",
+      "submission": {
+        "status": "failed",
+        "reason": "call_budget_exhausted"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "moderate",
+        "status": "failed",
+        "correct": 0,
+        "detail": "call_budget_exhausted"
+      },
+      "reference_result": {
+        "columns": [
+          "CustomerID",
+          "Date",
+          "Consumption"
+        ],
+        "row_count": 2,
+        "csv_sha256": "44b3938f924712821f84612dbc161a3c6b7d64af82501076f99cb82e6138dedd"
+      }
+    },
+    "bird:1524": {
+      "db_id": "debit_card_specializing",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT g.Country\nFROM transactions_1k AS t\nJOIN gasstations AS g ON g.GasStationID = t.GasStationID\nWHERE t.Date = '2012-08-24'\n  AND t.Price = 548.4"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "simple",
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "Country"
+        ],
+        "row_count": 1,
+        "csv_sha256": "f41aadd5b91aa484101f3ee1d1e0115e03f6c6804c5c9936517698bfa3c14f84"
+      },
+      "submission_result": {
+        "columns": [
+          "Country"
+        ],
+        "row_count": 1,
+        "csv_sha256": "f41aadd5b91aa484101f3ee1d1e0115e03f6c6804c5c9936517698bfa3c14f84"
+      }
+    },
+    "bird:1526": {
+      "db_id": "debit_card_specializing",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH target AS (\n  SELECT DISTINCT CustomerID\n  FROM transactions_1k\n  WHERE Date = '2012-08-25' AND Price = 634.8\n),\nannual AS (\n  SELECT\n    ym.CustomerID,\n    CAST(substr(ym.Date, 1, 4) AS INTEGER) AS year,\n    SUM(ym.Consumption) AS consumption\n  FROM yearmonth AS ym\n  JOIN target AS t ON t.CustomerID = ym.CustomerID\n  WHERE ym.Date >= '201201' AND ym.Date < '201401'\n  GROUP BY ym.CustomerID, CAST(substr(ym.Date, 1, 4) AS INTEGER)\n),\ntotals AS (\n  SELECT\n    CustomerID,\n    SUM(CASE WHEN year = 2012 THEN consumption ELSE 0 END) AS consumption_2012,\n    SUM(CASE WHEN year = 2013 THEN consumption ELSE 0 END) AS consumption_2013\n  FROM annual\n  GROUP BY CustomerID\n)\nSELECT\n  (consumption_2012 - consumption_2013) * 1.0 / NULLIF(consumption_2012, 0)\n    AS consumption_decrease_rate\nFROM totals;"
+      },
+      "grade": {
+        "dataset": "bird",
+        "difficulty": "challenging",
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "reference_result": {
+        "columns": [
+          "CAST(SUM(IIF(SUBSTR(Date, 1, 4) = '2012', Consumption, 0)) - SUM(IIF(SUBSTR(Date, 1, 4) = '2013', Consumption, 0)) AS FLOAT) / SUM(IIF(SUBSTR(Date, 1, 4) = '2012', Consumption, 0))"
+        ],
+        "row_count": 1,
+        "csv_sha256": "745af93dd2d8c809bc5aaa6deeb4c6b2e769303f9c2b9c08f7d848a393fee8ca"
+      },
+      "submission_result": {
+        "columns": [
+          "consumption_decrease_rate"
+        ],
+        "row_count": 1,
+        "csv_sha256": "1af5821b40fd59e9147d744df2713fb947f08b9342ea7b489c29f345943a9e1b"
+      }
+    },
+    "spider:local002": {
+      "db_id": "E_commerce",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH RECURSIVE calendar(day) AS (\n  SELECT date('2017-01-01')\n  UNION ALL\n  SELECT date(day, '+1 day')\n  FROM calendar\n  WHERE day < '2018-12-10'\n),\ndaily AS (\n  SELECT date(o.order_purchase_timestamp) AS day,\n         SUM(oi.price) AS sales\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.order_id\n  JOIN products p ON p.product_id = oi.product_id\n  JOIN product_category_name_translation t\n    ON t.product_category_name = p.product_category_name\n  WHERE t.product_category_name_english = 'toys'\n    AND date(o.order_purchase_timestamp)\n        BETWEEN '2017-01-01' AND '2018-08-29'\n  GROUP BY date(o.order_purchase_timestamp)\n),\nseries AS (\n  SELECT c.day,\n         COALESCE(d.sales, 0.0) AS sales,\n         CAST(julianday(c.day) - julianday('2017-01-01') AS REAL) AS x\n  FROM calendar c\n  LEFT JOIN daily d ON d.day = c.day\n  WHERE c.day BETWEEN '2017-01-01' AND '2018-08-29'\n),\nstats AS (\n  SELECT AVG(x) AS xbar,\n         AVG(sales) AS ybar,\n         AVG(x*x) - AVG(x)*AVG(x) AS varx,\n         AVG(x*sales) - AVG(x)*AVG(sales) AS covxy\n  FROM series\n),\npredictions AS (\n  SELECT target.day,\n         s.ybar + (s.covxy / s.varx) *\n           (CAST(julianday(target.day) - julianday('2017-01-01') AS REAL) - s.xbar)\n           AS predicted\n  FROM calendar target\n  CROSS JOIN stats s\n  WHERE target.day BETWEEN '2018-12-03' AND '2018-12-10'\n),\nmoving AS (\n  SELECT target.day AS target_day,\n         AVG(p.predicted) AS moving_average\n  FROM calendar target\n  JOIN predictions p\n    ON p.day BETWEEN date(target.day, '-2 day') AND date(target.day, '+2 day')\n  WHERE target.day BETWEEN '2018-12-05' AND '2018-12-08'\n  GROUP BY target.day\n)\nSELECT SUM(moving_average) AS sum_of_four_5_day_moving_averages\nFROM moving;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "sum_of_four_5_day_moving_averages"
+        ],
+        "row_count": 1,
+        "csv_sha256": "cf3b1b0e347fc4fcac3bbac75785f7f2e8ca110eb7f5904c6ffcfdcc63147ba2"
+      }
+    },
+    "spider:local007": {
+      "db_id": "Baseball",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH date_parts AS (\n  SELECT\n    CAST(strftime('%Y', final_game) AS INTEGER) - CAST(strftime('%Y', debut) AS INTEGER) AS year_diff,\n    CAST(strftime('%m', final_game) AS INTEGER) - CAST(strftime('%m', debut) AS INTEGER) AS month_diff,\n    CAST(strftime('%d', final_game) AS INTEGER) - CAST(strftime('%d', debut) AS INTEGER) AS day_diff\n  FROM player\n  WHERE debut IS NOT NULL AND final_game IS NOT NULL\n),\ncareer_spans AS (\n  SELECT\n    ROUND(ABS(year_diff), 2)\n    + ROUND(ABS(month_diff) / 12.0, 2)\n    + ROUND(ABS(day_diff) / 365.0, 2) AS career_span_years\n  FROM date_parts\n)\nSELECT ROUND(AVG(career_span_years), 2) AS average_career_span_years\nFROM career_spans;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "average_career_span_years"
+        ],
+        "row_count": 1,
+        "csv_sha256": "76654997185dff6420b191309632da82d0632818eae5df4a2aabd262273627c0"
+      }
+    },
+    "spider:local009": {
+      "db_id": "Airlines",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH airport_coords AS (\n  SELECT airport_code,\n         CAST(substr(coordinates, 2, instr(coordinates, ',') - 2) AS REAL) AS lon,\n         CAST(substr(coordinates, instr(coordinates, ',') + 1,\n                     length(coordinates) - instr(coordinates, ',') - 1) AS REAL) AS lat,\n         city\n  FROM airports_data\n),\nabakan AS (\n  SELECT airport_code, lon, lat\n  FROM airport_coords\n  WHERE city LIKE '%Abakan%'\n),\nroute_distances AS (\n  SELECT\n    CASE WHEN f.departure_airport = a.airport_code THEN a.lon ELSE o.lon END AS lon1,\n    CASE WHEN f.departure_airport = a.airport_code THEN a.lat ELSE o.lat END AS lat1,\n    CASE WHEN f.arrival_airport = a.airport_code THEN a.lon ELSE o.lon END AS lon2,\n    CASE WHEN f.arrival_airport = a.airport_code THEN a.lat ELSE o.lat END AS lat2\n  FROM flights AS f\n  JOIN abakan AS a\n    ON f.departure_airport = a.airport_code\n    OR f.arrival_airport = a.airport_code\n  JOIN airport_coords AS o\n    ON o.airport_code = CASE\n      WHEN f.departure_airport = a.airport_code THEN f.arrival_airport\n      ELSE f.departure_airport\n    END\n)\nSELECT MAX(\n  2 * 6371 * ASIN(SQRT(\n    POWER(SIN((lat2 - lat1) * 3.141592653589793 / 360), 2) +\n    COS(lat1 * 3.141592653589793 / 180) *\n    COS(lat2 * 3.141592653589793 / 180) *\n    POWER(SIN((lon2 - lon1) * 3.141592653589793 / 360), 2)\n  ))\n) AS distance_km\nFROM route_distances;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "distance_km"
+        ],
+        "row_count": 1,
+        "csv_sha256": "fe47bc3226cafe1b9ba423e2ce1ec7bf9aa65234081b022f727e5f202a9f22ce"
+      }
+    },
+    "spider:local010": {
+      "db_id": "Airlines",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH airport_values AS (\n    SELECT\n        airport_code,\n        json_extract(city, '$.en') AS city,\n        CAST(substr(coordinates, 2, instr(coordinates, ',') - 2) AS REAL) AS lon,\n        CAST(substr(\n            coordinates,\n            instr(coordinates, ',') + 1,\n            length(coordinates) - instr(coordinates, ',') - 1\n        ) AS REAL) AS lat\n    FROM airports_data\n),\nflight_distances AS (\n    SELECT\n        CASE WHEN dep.city < arr.city THEN dep.city ELSE arr.city END AS city1,\n        CASE WHEN dep.city < arr.city THEN arr.city ELSE dep.city END AS city2,\n        2 * 6371.0 * asin(sqrt(min(1.0, max(0.0,\n            pow(sin((arr.lat - dep.lat) * 3.141592653589793 / 360.0), 2)\n            + cos(dep.lat * 3.141592653589793 / 180.0)\n            * cos(arr.lat * 3.141592653589793 / 180.0)\n            * pow(sin((arr.lon - dep.lon) * 3.141592653589793 / 360.0), 2)\n        )))) AS distance_km\n    FROM flights AS f\n    JOIN airport_values AS dep ON dep.airport_code = f.departure_airport\n    JOIN airport_values AS arr ON arr.airport_code = f.arrival_airport\n    WHERE dep.city <> arr.city\n),\npair_averages AS (\n    SELECT city1, city2, avg(distance_km) AS avg_distance_km\n    FROM flight_distances\n    GROUP BY city1, city2\n),\nbins AS (\n    SELECT\n        CASE\n            WHEN avg_distance_km >= 6000 THEN '6000+'\n            ELSE CAST(CAST(avg_distance_km / 1000 AS INTEGER) * 1000 AS TEXT)\n        END AS distance_range,\n        count(*) AS pair_count\n    FROM pair_averages\n    GROUP BY CASE\n        WHEN avg_distance_km >= 6000 THEN '6000+'\n        ELSE CAST(CAST(avg_distance_km / 1000 AS INTEGER) * 1000 AS TEXT)\n    END\n)\nSELECT distance_range, pair_count\nFROM bins\nWHERE pair_count = (SELECT min(pair_count) FROM bins)\nORDER BY CAST(distance_range AS INTEGER);"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "distance_range",
+          "pair_count"
+        ],
+        "row_count": 1,
+        "csv_sha256": "80895fe4642352b586dac63392aa789afabdec6291339abc6dcb18d638615949"
+      }
+    },
+    "spider:local015": {
+      "db_id": "California_Traffic_Collision",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH collision_party_helmet AS (\n  SELECT c.case_id,\n         c.motorcyclist_killed_count,\n         MAX(CASE\n               WHEN p.party_safety_equipment_1 IN ('driver, motorcycle helmet used', 'passenger, motorcycle helmet used')\n                 OR p.party_safety_equipment_2 IN ('driver, motorcycle helmet used', 'passenger, motorcycle helmet used')\n               THEN 1 ELSE 0\n             END) AS has_helmet,\n         MAX(CASE\n               WHEN p.party_safety_equipment_1 IN ('driver, motorcycle helmet not used', 'passenger, motorcycle helmet not used')\n                 OR p.party_safety_equipment_2 IN ('driver, motorcycle helmet not used', 'passenger, motorcycle helmet not used')\n               THEN 1 ELSE 0\n             END) AS has_no_helmet\n  FROM collisions c\n  JOIN parties p ON p.case_id = c.case_id\n  WHERE c.motorcycle_collision = 1\n  GROUP BY c.case_id\n),\ngroups AS (\n  SELECT 'wearing helmet' AS helmet_group,\n         SUM(motorcyclist_killed_count) AS fatalities,\n         SUM(has_helmet) AS collisions\n  FROM collision_party_helmet\n  WHERE has_helmet = 1\n\n  UNION ALL\n\n  SELECT 'not wearing helmet',\n         SUM(motorcyclist_killed_count),\n         SUM(has_no_helmet)\n  FROM collision_party_helmet\n  WHERE has_no_helmet = 1\n)\nSELECT helmet_group,\n       fatalities * 100.0 / collisions AS fatality_percentage\nFROM groups\nORDER BY helmet_group;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 2
+      },
+      "submission_result": {
+        "columns": [
+          "helmet_group",
+          "fatality_percentage"
+        ],
+        "row_count": 2,
+        "csv_sha256": "127abf08c3d67bc0cbfebbf2d592a7749c22d465318980eda712a0b91365f6f9"
+      }
+    },
+    "spider:local017": {
+      "db_id": "California_Traffic_Collision",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH yearly AS (\n  SELECT CAST(substr(collision_date, 1, 4) AS INTEGER) AS year,\n         pcf_violation_category AS cause,\n         COUNT(*) AS collisions\n  FROM collisions\n  WHERE collision_date IS NOT NULL\n    AND pcf_violation_category IS NOT NULL\n  GROUP BY CAST(substr(collision_date, 1, 4) AS INTEGER),\n           pcf_violation_category\n),\nranked AS (\n  SELECT year,\n         cause,\n         ROW_NUMBER() OVER (\n           PARTITION BY year\n           ORDER BY collisions DESC, cause\n         ) AS rn\n  FROM yearly\n),\ntop_two AS (\n  SELECT year,\n         GROUP_CONCAT(cause, ' | ') AS two_causes\n  FROM (\n    SELECT year, cause\n    FROM ranked\n    WHERE rn <= 2\n    ORDER BY year, rn\n  )\n  GROUP BY year\n)\nSELECT year\nFROM top_two\nWHERE two_causes <> (\n  SELECT two_causes\n  FROM top_two\n  GROUP BY two_causes\n  ORDER BY COUNT(*) DESC, two_causes\n  LIMIT 1\n)\nORDER BY year;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "year"
+        ],
+        "row_count": 1,
+        "csv_sha256": "b4b5cc224a71276653b3cfc612e44086ee578e55b33abbcecbb601b9abb93c99"
+      }
+    },
+    "spider:local019": {
+      "db_id": "WWE",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT w1.name AS wrestler_1, w2.name AS wrestler_2\nFROM Matches m\nJOIN Belts b ON b.id = m.title_id\nJOIN Wrestlers w1 ON w1.id = m.winner_id\nJOIN Wrestlers w2 ON w2.id = m.loser_id\nWHERE b.name LIKE '%NXT%'\n  AND LOWER(b.name) NOT LIKE '%title change%'\n  AND m.title_change = 0\n  AND m.duration <> ''\n  AND m.duration IS NOT NULL\nORDER BY\n  CAST(substr(m.duration, 1, instr(m.duration, ':') - 1) AS INTEGER) * 60\n  + CAST(substr(m.duration, instr(m.duration, ':') + 1) AS INTEGER)\nLIMIT 1;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "wrestler_1",
+          "wrestler_2"
+        ],
+        "row_count": 1,
+        "csv_sha256": "edb76eeb36d2c9f60d219f672a234b5a296f4965d45663d612f969e0afaede6e"
+      }
+    },
+    "spider:local021": {
+      "db_id": "IPL",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH player_match_runs AS (\n  SELECT b.striker AS player_id, b.match_id, SUM(s.runs_scored) AS match_runs\n  FROM ball_by_ball b\n  JOIN batsman_scored s\n    ON s.match_id = b.match_id\n   AND s.over_id = b.over_id\n   AND s.ball_id = b.ball_id\n   AND s.innings_no = b.innings_no\n  GROUP BY b.striker, b.match_id\n),\nqualifying_strikers AS (\n  SELECT DISTINCT player_id\n  FROM player_match_runs\n  WHERE match_runs > 50\n),\nplayer_total_runs AS (\n  SELECT b.striker AS player_id, SUM(s.runs_scored) AS total_runs\n  FROM ball_by_ball b\n  JOIN batsman_scored s\n    ON s.match_id = b.match_id\n   AND s.over_id = b.over_id\n   AND s.ball_id = b.ball_id\n   AND s.innings_no = b.innings_no\n  GROUP BY b.striker\n)\nSELECT AVG(p.total_runs) AS average_total_runs\nFROM qualifying_strikers q\nJOIN player_total_runs p ON p.player_id = q.player_id;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "average_total_runs"
+        ],
+        "row_count": 1,
+        "csv_sha256": "88bf0f7b9192711976006e104341ed38903ce346d26b929784dca265916621a8"
+      }
+    },
+    "spider:local024": {
+      "db_id": "IPL",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH player_match_runs AS (\n    SELECT\n        bb.striker AS player_id,\n        bb.match_id,\n        SUM(bs.runs_scored) AS runs\n    FROM ball_by_ball bb\n    JOIN batsman_scored bs\n      ON bs.match_id = bb.match_id\n     AND bs.over_id = bb.over_id\n     AND bs.ball_id = bb.ball_id\n     AND bs.innings_no = bb.innings_no\n    GROUP BY bb.striker, bb.match_id\n),\nplayer_averages AS (\n    SELECT\n        player_id,\n        AVG(runs * 1.0) AS average_runs_per_match\n    FROM player_match_runs\n    GROUP BY player_id\n),\ncountry_averages AS (\n    SELECT\n        p.country_name,\n        AVG(pa.average_runs_per_match) AS country_batting_average\n    FROM player_averages pa\n    JOIN player p ON p.player_id = pa.player_id\n    GROUP BY p.country_name\n)\nSELECT country_name, country_batting_average\nFROM country_averages\nORDER BY country_batting_average DESC\nLIMIT 5;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 5
+      },
+      "submission_result": {
+        "columns": [
+          "country_name",
+          "country_batting_average"
+        ],
+        "row_count": 5,
+        "csv_sha256": "07d40900a634c77822663c7cba0523c9ecb30ebbcfa89f6eaada02b503f010c3"
+      }
+    },
+    "spider:local026": {
+      "db_id": "IPL",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH ball_runs AS (\n  SELECT\n    b.match_id,\n    b.innings_no,\n    b.over_id,\n    b.bowler,\n    COALESCE(s.runs_scored, 0) + COALESCE(e.extra_runs, 0) AS runs\n  FROM ball_by_ball AS b\n  LEFT JOIN batsman_scored AS s\n    ON s.match_id = b.match_id\n   AND s.innings_no = b.innings_no\n   AND s.over_id = b.over_id\n   AND s.ball_id = b.ball_id\n  LEFT JOIN extra_runs AS e\n    ON e.match_id = b.match_id\n   AND e.innings_no = b.innings_no\n   AND e.over_id = b.over_id\n   AND e.ball_id = b.ball_id\n),\nover_totals AS (\n  SELECT\n    match_id,\n    innings_no,\n    over_id,\n    bowler,\n    SUM(runs) AS runs_conceded\n  FROM ball_runs\n  GROUP BY match_id, innings_no, over_id, bowler\n),\nqualifying_overs AS (\n  SELECT *\n  FROM (\n    SELECT\n      over_totals.*,\n      MAX(runs_conceded) OVER (PARTITION BY match_id, innings_no) AS max_runs_in_match_innings\n    FROM over_totals\n  )\n  WHERE runs_conceded = max_runs_in_match_innings\n),\nbowler_best AS (\n  SELECT\n    bowler,\n    match_id,\n    runs_conceded,\n    RANK() OVER (PARTITION BY bowler ORDER BY runs_conceded DESC) AS bowler_rank\n  FROM qualifying_overs\n),\ntop_bowler_overs AS (\n  SELECT\n    bowler,\n    match_id,\n    runs_conceded,\n    RANK() OVER (ORDER BY runs_conceded DESC) AS overall_rank\n  FROM bowler_best\n  WHERE bowler_rank = 1\n)\nSELECT\n  p.player_name,\n  t.runs_conceded,\n  t.match_id\nFROM top_bowler_overs AS t\nJOIN player AS p\n  ON p.player_id = t.bowler\nWHERE t.overall_rank <= 3\nORDER BY t.runs_conceded DESC, p.player_name;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 3
+      },
+      "submission_result": {
+        "columns": [
+          "player_name",
+          "runs_conceded",
+          "match_id"
+        ],
+        "row_count": 3,
+        "csv_sha256": "2e2d480b84478596e1b275e22e6c913cc7f7e4f3d8c0350d01282721a4f5cbfc"
+      }
+    },
+    "spider:local034": {
+      "db_id": "Brazilian_E_Commerce",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH category_method_counts AS (\n    SELECT\n        p.product_category_name,\n        pay.payment_type,\n        COUNT(*) AS payment_count\n    FROM olist_order_items AS oi\n    JOIN olist_products AS p\n        ON p.product_id = oi.product_id\n    JOIN olist_order_payments AS pay\n        ON pay.order_id = oi.order_id\n    GROUP BY p.product_category_name, pay.payment_type\n),\nranked_methods AS (\n    SELECT\n        product_category_name,\n        payment_count,\n        RANK() OVER (\n            PARTITION BY product_category_name\n            ORDER BY payment_count DESC\n        ) AS method_rank\n    FROM category_method_counts\n)\nSELECT AVG(payment_count) AS average_preferred_method_payment_count\nFROM ranked_methods\nWHERE method_rank = 1;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "average_preferred_method_payment_count"
+        ],
+        "row_count": 1,
+        "csv_sha256": "6830b8056a15d40049c3b5fc8f4bcefd29839a268637e20bae3eb9350c469d4c"
+      }
+    },
+    "spider:local035": {
+      "db_id": "Brazilian_E_Commerce",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH ordered AS (\n  SELECT\n    geolocation_state,\n    geolocation_city,\n    geolocation_zip_code_prefix,\n    geolocation_lat,\n    geolocation_lng,\n    ROW_NUMBER() OVER (\n      ORDER BY geolocation_state, geolocation_city, geolocation_zip_code_prefix, geolocation_lat, geolocation_lng\n    ) AS rn\n  FROM olist_geolocation\n),\npairs AS (\n  SELECT\n    p.geolocation_state AS predecessor_state,\n    p.geolocation_city AS predecessor_city,\n    c.geolocation_state AS current_state,\n    c.geolocation_city AS current_city,\n    6371.0 * ACOS(MAX(-1.0, MIN(1.0,\n      COS(p.geolocation_lat * 3.141592653589793 / 180.0) *\n      COS(c.geolocation_lat * 3.141592653589793 / 180.0) *\n      COS((c.geolocation_lng - p.geolocation_lng) * 3.141592653589793 / 180.0) +\n      SIN(p.geolocation_lat * 3.141592653589793 / 180.0) *\n      SIN(c.geolocation_lat * 3.141592653589793 / 180.0)\n    ))) AS distance_km\n  FROM ordered c\n  JOIN ordered p ON p.rn = c.rn - 1\n)\nSELECT predecessor_state, predecessor_city, current_state, current_city, distance_km\nFROM pairs\nORDER BY distance_km DESC\nLIMIT 1;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "predecessor_state",
+          "predecessor_city",
+          "current_state",
+          "current_city",
+          "distance_km"
+        ],
+        "row_count": 1,
+        "csv_sha256": "a95fe467d7d7e20808bb7d9616a3613aac3be5732a7fde074d762a46eaf80329"
+      }
+    },
+    "spider:local038": {
+      "db_id": "Pagila",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH eligible_films AS (\n  SELECT f.film_id\n  FROM film AS f\n  JOIN language AS l ON l.language_id = f.language_id\n  JOIN film_category AS fc ON fc.film_id = f.film_id\n  JOIN category AS c ON c.category_id = fc.category_id\n  WHERE l.name = 'English'\n    AND c.name = 'Children'\n    AND f.rating IN ('G', 'PG')\n    AND f.length <= 120\n    AND CAST(f.release_year AS INTEGER) BETWEEN 2000 AND 2010\n),\nactor_counts AS (\n  SELECT fa.actor_id, COUNT(*) AS film_count\n  FROM film_actor AS fa\n  JOIN eligible_films AS ef ON ef.film_id = fa.film_id\n  GROUP BY fa.actor_id\n),\nranked_actors AS (\n  SELECT actor_id,\n         RANK() OVER (ORDER BY film_count DESC) AS rank_no\n  FROM actor_counts\n)\nSELECT a.first_name || ' ' || a.last_name AS actor_full_name\nFROM ranked_actors AS ra\nJOIN actor AS a ON a.actor_id = ra.actor_id\nWHERE ra.rank_no = 1\nORDER BY a.first_name || ' ' || a.last_name;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "actor_full_name"
+        ],
+        "row_count": 1,
+        "csv_sha256": "b5ea6b8bed50c1885db5030e50b782457ed7907b4f4ad1de2eaafeb08cc3c4ef"
+      }
+    },
+    "spider:local039": {
+      "db_id": "Pagila",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH category_hours AS (\n  SELECT\n    c.name AS category,\n    SUM((julianday(r.return_date) - julianday(r.rental_date)) * 24.0) AS total_rental_hours\n  FROM rental AS r\n  JOIN inventory AS i ON i.inventory_id = r.inventory_id\n  JOIN film_category AS fc ON fc.film_id = i.film_id\n  JOIN category AS c ON c.category_id = fc.category_id\n  JOIN store AS s ON s.store_id = i.store_id\n  JOIN address AS a ON a.address_id = s.address_id\n  JOIN city AS ci ON ci.city_id = a.city_id\n  WHERE (ci.city LIKE 'A%' OR instr(ci.city, '-') > 0)\n    AND r.return_date IS NOT NULL\n  GROUP BY c.category_id, c.name\n),\nranked AS (\n  SELECT\n    category,\n    total_rental_hours,\n    RANK() OVER (ORDER BY total_rental_hours DESC) AS rank\n  FROM category_hours\n)\nSELECT category, total_rental_hours\nFROM ranked\nWHERE rank = 1\nORDER BY category;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 0
+      },
+      "submission_result": {
+        "columns": [
+          "category",
+          "total_rental_hours"
+        ],
+        "row_count": 0,
+        "csv_sha256": "ac92e615ebdfaa3182bc05dc4bf9c5d497caf3e727d0e6e25ee209df36443b62"
+      }
+    },
+    "spider:local041": {
+      "db_id": "modern_data",
+      "submission": {
+        "status": "predicted",
+        "sql": "SELECT 100.0 * SUM(CASE WHEN health = 'Good' THEN 1 ELSE 0 END) / COUNT(*) AS percentage_good\nFROM trees\nWHERE boroname = 'Bronx';"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "percentage_good"
+        ],
+        "row_count": 1,
+        "csv_sha256": "e60e03eaf79a25527c91bae79763501a7edae27535b9f8a188a925a79590d1ef"
+      }
+    },
+    "spider:local050": {
+      "db_id": "complex_oracle",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH monthly AS (\n  SELECT\n    t.calendar_year AS year,\n    t.calendar_month_number AS month,\n    SUM(s.amount_sold) AS sales\n  FROM sales AS s\n  JOIN times AS t ON t.time_id = s.time_id\n  JOIN customers AS cu ON cu.cust_id = s.cust_id\n  JOIN countries AS co ON co.country_id = cu.country_id\n  JOIN promotions AS p ON p.promo_id = s.promo_id\n  JOIN channels AS ch ON ch.channel_id = s.channel_id\n  WHERE co.country_name = 'France'\n    AND p.promo_total_id = 1\n    AND ch.channel_total_id = 1\n    AND t.calendar_year IN (2019, 2020)\n  GROUP BY t.calendar_year, t.calendar_month_number\n),\nprojected AS (\n  SELECT\n    m.month,\n    (m.sales + (m.sales - y.sales) * 1.0 / NULLIF(y.sales, 0) * m.sales)\n      * c.to_us AS projected_sales_usd\n  FROM monthly AS m\n  JOIN monthly AS y\n    ON y.month = m.month\n   AND y.year = 2019\n  JOIN currency AS c\n    ON c.country = 'France'\n   AND c.year = 2020\n   AND c.month = m.month\n  WHERE m.year = 2020\n),\nmonthly_averages AS (\n  SELECT month, AVG(projected_sales_usd) AS average_projected_sales_usd\n  FROM projected\n  GROUP BY month\n),\nranked AS (\n  SELECT\n    average_projected_sales_usd,\n    ROW_NUMBER() OVER (ORDER BY average_projected_sales_usd) AS rn,\n    COUNT(*) OVER () AS n\n  FROM monthly_averages\n)\nSELECT AVG(average_projected_sales_usd)\n  AS median_average_monthly_projected_sales_usd\nFROM ranked\nWHERE rn IN ((n + 1) / 2, (n + 2) / 2);"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "median_average_monthly_projected_sales_usd"
+        ],
+        "row_count": 1,
+        "csv_sha256": "a7a5b3173fc8bf15af11d52b164134f4b20d9595278b40e035d2ab214d38ca52"
+      }
+    },
+    "spider:local054": {
+      "db_id": "chinook",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH artist_sales AS (\n  SELECT al.ArtistId, SUM(ii.UnitPrice * ii.Quantity) AS sales_amount\n  FROM albums al\n  JOIN tracks t ON t.AlbumId = al.AlbumId\n  JOIN invoice_items ii ON ii.TrackId = t.TrackId\n  GROUP BY al.ArtistId\n),\nbest_selling_artist AS (\n  SELECT ArtistId\n  FROM artist_sales\n  WHERE sales_amount = (SELECT MAX(sales_amount) FROM artist_sales)\n),\ncustomer_album_spend AS (\n  SELECT i.CustomerId, SUM(ii.UnitPrice * ii.Quantity) AS amount_spent\n  FROM best_selling_artist b\n  JOIN albums al ON al.ArtistId = b.ArtistId\n  JOIN tracks t ON t.AlbumId = al.AlbumId\n  JOIN invoice_items ii ON ii.TrackId = t.TrackId\n  JOIN invoices i ON i.InvoiceId = ii.InvoiceId\n  GROUP BY i.CustomerId\n)\nSELECT c.FirstName, cas.amount_spent\nFROM customer_album_spend cas\nJOIN customers c ON c.CustomerId = cas.CustomerId\nWHERE cas.amount_spent < 1\nORDER BY c.FirstName;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 5
+      },
+      "submission_result": {
+        "columns": [
+          "FirstName",
+          "amount_spent"
+        ],
+        "row_count": 5,
+        "csv_sha256": "14515c79ffaf7555c41ed04288073dfdf7f2509776952fe3b09dd0aa383da066"
+      }
+    },
+    "spider:local066": {
+      "db_id": "modern_data",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH RECURSIVE split(order_id, topping_id, rest) AS (\n  SELECT co.order_id, CAST(NULL AS INTEGER), pr.toppings || ','\n  FROM pizza_clean_customer_orders AS co\n  JOIN pizza_clean_runner_orders AS ro ON ro.order_id = co.order_id\n  JOIN pizza_recipes AS pr ON pr.pizza_id = co.pizza_id\n  WHERE ro.cancellation IS NULL\n  UNION ALL\n  SELECT order_id,\n         CAST(trim(substr(rest, 1, instr(rest, ',') - 1)) AS INTEGER),\n         substr(rest, instr(rest, ',') + 1)\n  FROM split\n  WHERE rest <> ''\n),\ningredient_counts AS (\n  SELECT topping_id, COUNT(*) AS quantity\n  FROM split\n  WHERE topping_id IS NOT NULL\n  GROUP BY topping_id\n)\nSELECT pt.topping_name AS name, ic.quantity AS quantity\nFROM ingredient_counts AS ic\nJOIN pizza_toppings AS pt ON pt.topping_id = ic.topping_id\nORDER BY pt.topping_name;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 12
+      },
+      "submission_result": {
+        "columns": [
+          "name",
+          "quantity"
+        ],
+        "row_count": 12,
+        "csv_sha256": "9f8318d032da18d05d88797607081fdf2878be8b85c7536c1eaf9a505f124ad2"
+      }
+    },
+    "spider:local067": {
+      "db_id": "complex_oracle",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH customer_profit AS (\n  SELECT\n    s.cust_id,\n    SUM(s.amount_sold - s.quantity_sold * cst.unit_cost) AS profit\n  FROM sales AS s\n  JOIN costs AS cst\n    ON cst.prod_id = s.prod_id\n   AND cst.time_id = s.time_id\n   AND cst.promo_id = s.promo_id\n   AND cst.channel_id = s.channel_id\n  JOIN customers AS c\n    ON c.cust_id = s.cust_id\n  JOIN countries AS co\n    ON co.country_id = c.country_id\n  WHERE co.country_name = 'Italy'\n    AND s.time_id >= '2021-12-01'\n    AND s.time_id < '2022-01-01'\n  GROUP BY s.cust_id\n),\nranked AS (\n  SELECT\n    profit,\n    NTILE(10) OVER (ORDER BY profit) AS tier\n  FROM customer_profit\n)\nSELECT\n  tier,\n  MIN(profit) AS lowest_profit,\n  MAX(profit) AS highest_profit\nFROM ranked\nGROUP BY tier\nORDER BY tier;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 10
+      },
+      "submission_result": {
+        "columns": [
+          "tier",
+          "lowest_profit",
+          "highest_profit"
+        ],
+        "row_count": 10,
+        "csv_sha256": "3a1ca5a69725170347b32377f9fce993f70f431e3801d977280b59fedb2883a0"
+      }
+    },
+    "spider:local071": {
+      "db_id": "city_legislation",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH daily AS (\n  SELECT country_code_2, insert_date AS city_date\n  FROM cities\n  WHERE insert_date >= '2022-06-01' AND insert_date < '2022-07-01'\n  GROUP BY country_code_2, insert_date\n),\nnumbered AS (\n  SELECT country_code_2, city_date,\n         julianday(city_date) - ROW_NUMBER() OVER (\n           PARTITION BY country_code_2 ORDER BY city_date\n         ) AS streak_group\n  FROM daily\n),\nstreaks AS (\n  SELECT country_code_2, COUNT(*) AS consecutive_days\n  FROM numbered\n  GROUP BY country_code_2, streak_group\n),\nmaxima AS (\n  SELECT MAX(consecutive_days) AS max_days\n  FROM streaks\n)\nSELECT streaks.country_code_2\nFROM streaks\nCROSS JOIN maxima\nWHERE streaks.consecutive_days = maxima.max_days\nORDER BY streaks.country_code_2;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 3
+      },
+      "submission_result": {
+        "columns": [
+          "country_code_2"
+        ],
+        "row_count": 3,
+        "csv_sha256": "d51170b8ea75e0f5ac9e8fe1e772a9531bfb96dbe118ddf03266fc5aa0d92bb4"
+      }
+    },
+    "spider:local072": {
+      "db_id": "city_legislation",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH january_days AS (\n  SELECT country_code_2, insert_date\n  FROM cities\n  WHERE insert_date >= '2022-01-01'\n    AND insert_date < '2022-02-01'\n  GROUP BY country_code_2, insert_date\n),\ncountry_counts AS (\n  SELECT country_code_2, COUNT(*) AS active_days\n  FROM january_days\n  GROUP BY country_code_2\n),\ntarget AS (\n  SELECT country_code_2\n  FROM country_counts\n  WHERE active_days = 9\n),\nmarked AS (\n  SELECT j.country_code_2,\n         j.insert_date,\n         julianday(j.insert_date) -\n           julianday(LAG(j.insert_date) OVER (\n             PARTITION BY j.country_code_2 ORDER BY j.insert_date\n           )) AS gap\n  FROM january_days AS j\n  JOIN target AS t USING (country_code_2)\n),\ngrouped AS (\n  SELECT country_code_2,\n         insert_date,\n         SUM(CASE WHEN gap = 1 THEN 0 ELSE 1 END) OVER (\n           PARTITION BY country_code_2 ORDER BY insert_date\n         ) AS run_id\n  FROM marked\n),\nruns AS (\n  SELECT country_code_2,\n         run_id,\n         MIN(insert_date) AS start_date,\n         MAX(insert_date) AS end_date,\n         COUNT(*) AS consecutive_days\n  FROM grouped\n  GROUP BY country_code_2, run_id\n),\nlongest AS (\n  SELECT country_code_2,\n         start_date,\n         end_date,\n         consecutive_days,\n         RANK() OVER (\n           PARTITION BY country_code_2 ORDER BY consecutive_days DESC\n         ) AS rnk\n  FROM runs\n),\nstats AS (\n  SELECT p.country_code_2,\n         p.start_date,\n         p.end_date,\n         p.consecutive_days,\n         COUNT(*) AS total_entries,\n         SUM(CASE WHEN c.capital = 1 THEN 1 ELSE 0 END) AS capital_entries\n  FROM longest AS p\n  JOIN cities AS c\n    ON c.country_code_2 = p.country_code_2\n   AND c.insert_date BETWEEN p.start_date AND p.end_date\n  WHERE p.rnk = 1\n  GROUP BY p.country_code_2, p.start_date, p.end_date, p.consecutive_days\n)\nSELECT cc.country_name,\n       s.start_date,\n       s.end_date,\n       s.consecutive_days,\n       s.capital_entries,\n       s.total_entries,\n       1.0 * s.capital_entries / s.total_entries AS capital_entry_proportion\nFROM stats AS s\nJOIN cities_countries AS cc\n  ON cc.country_code_2 = s.country_code_2;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "country_name",
+          "start_date",
+          "end_date",
+          "consecutive_days",
+          "capital_entries",
+          "total_entries",
+          "capital_entry_proportion"
+        ],
+        "row_count": 1,
+        "csv_sha256": "aba53dbcfa11b98421fe7fbd558c920f021c46bd5b127c196f7f785289bb4c00"
+      }
+    },
+    "spider:local081": {
+      "db_id": "northwind",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH customer_spend AS (\n    SELECT o.customerid, SUM(od.unitprice * od.quantity) AS total_spent\n    FROM orders AS o\n    JOIN order_details AS od ON od.orderid = o.orderid\n    WHERE o.orderdate >= '1998-01-01'\n      AND o.orderdate < '1999-01-01'\n    GROUP BY o.customerid\n),\nclassified AS (\n    SELECT cg.groupname\n    FROM customer_spend AS cs\n    JOIN customergroupthreshold AS cg\n      ON cs.total_spent >= cg.rangebottom\n     AND cs.total_spent <= cg.rangetop\n),\ngroup_counts AS (\n    SELECT groupname, COUNT(*) AS customer_count\n    FROM classified\n    GROUP BY groupname\n),\ntotal_customers AS (\n    SELECT COUNT(*) AS total_count\n    FROM customer_spend\n)\nSELECT gc.groupname,\n       gc.customer_count,\n       100.0 * gc.customer_count / tc.total_count\n           AS percentage_of_1998_ordering_customers\nFROM group_counts AS gc\nCROSS JOIN total_customers AS tc\nORDER BY gc.groupname;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 4
+      },
+      "submission_result": {
+        "columns": [
+          "groupname",
+          "customer_count",
+          "percentage_of_1998_ordering_customers"
+        ],
+        "row_count": 4,
+        "csv_sha256": "82961d51f618e888884f6eb0e6bb10615f2bf99bd53c3a2b2e9c7036ae2b5da4"
+      }
+    },
+    "spider:local085": {
+      "db_id": "northwind",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH employee_order_totals AS (\n    SELECT\n        employeeid,\n        COUNT(*) AS total_orders,\n        SUM(CASE WHEN shippeddate >= requireddate THEN 1 ELSE 0 END) AS late_orders\n    FROM orders\n    WHERE employeeid IS NOT NULL\n    GROUP BY employeeid\n),\nqualifying AS (\n    SELECT\n        employeeid,\n        late_orders,\n        1.0 * late_orders / total_orders AS late_order_percentage\n    FROM employee_order_totals\n    WHERE total_orders > 50\n)\nSELECT employeeid, late_orders, late_order_percentage\nFROM qualifying\nORDER BY late_order_percentage DESC\nLIMIT 3;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 3
+      },
+      "submission_result": {
+        "columns": [
+          "employeeid",
+          "late_orders",
+          "late_order_percentage"
+        ],
+        "row_count": 3,
+        "csv_sha256": "3fcbfd205bce5ea6d208826f1cded9eb06b2cae59c62f877dabd8e2b9fcddf88"
+      }
+    },
+    "spider:local099": {
+      "db_id": "Db-IMDB",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH per_actor_director AS (\n    SELECT mc.PID AS actor_pid, md.PID AS director_pid,\n           COUNT(DISTINCT mc.MID) AS film_count\n    FROM M_Cast AS mc\n    JOIN M_Director AS md ON md.MID = mc.MID\n    GROUP BY mc.PID, md.PID\n),\nyash AS (\n    SELECT PID\n    FROM Person\n    WHERE Name = 'Yash Chopra'\n),\nactors_with_yash AS (\n    SELECT pad.actor_pid, pad.film_count AS yash_films\n    FROM per_actor_director AS pad\n    JOIN yash ON yash.PID = pad.director_pid\n)\nSELECT COUNT(*) AS actor_count\nFROM actors_with_yash AS ay\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM per_actor_director AS other\n    WHERE other.actor_pid = ay.actor_pid\n      AND other.director_pid <> (SELECT PID FROM yash)\n      AND other.film_count >= ay.yash_films\n);"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "actor_count"
+        ],
+        "row_count": 1,
+        "csv_sha256": "8c77ea949d31829a9cdd5750efff43c7cba22705f13479efaa592f32b245f586"
+      }
+    },
+    "spider:local100": {
+      "db_id": "Db-IMDB",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH RECURSIVE cast_links AS (\n    SELECT DISTINCT PID, MID\n    FROM M_Cast\n),\nshahrukh AS (\n    SELECT PID\n    FROM Person\n    WHERE Name = ' Shah Rukh Khan'\n),\nlevels(level, PID) AS (\n    SELECT 0, PID\n    FROM shahrukh\n\n    UNION\n\n    SELECT l.level + 1, c.PID\n    FROM levels l\n    JOIN cast_links prev ON prev.PID = l.PID\n    JOIN cast_links c ON c.MID = prev.MID\n    WHERE l.level < 2\n      AND c.PID NOT IN (SELECT PID FROM shahrukh)\n),\nlevel_two_actors AS (\n    SELECT DISTINCT PID\n    FROM levels\n    WHERE level = 2\n      AND PID NOT IN (\n          SELECT PID\n          FROM levels\n          WHERE level < 2\n      )\n)\nSELECT COUNT(*) AS actor_count\nFROM level_two_actors;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "actor_count"
+        ],
+        "row_count": 1,
+        "csv_sha256": "67ca01b9f33877f08fde630658efb1a7c917a5a66ad9da32a5d159ab3faaf388"
+      }
+    },
+    "spider:local114": {
+      "db_id": "education_business",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH\nregion_orders AS (\n    SELECT\n        r.id AS region_id,\n        r.name AS region_name,\n        COUNT(o.id) AS order_count,\n        SUM(o.total_amt_usd) AS total_sales_amount\n    FROM web_region AS r\n    LEFT JOIN web_sales_reps AS sr\n        ON sr.region_id = r.id\n    LEFT JOIN web_accounts AS a\n        ON a.sales_rep_id = sr.id\n    LEFT JOIN web_orders AS o\n        ON o.account_id = a.id\n    GROUP BY r.id, r.name\n),\nrep_sales AS (\n    SELECT\n        sr.region_id,\n        sr.name AS sales_rep_name,\n        SUM(o.total_amt_usd) AS sales_amount\n    FROM web_sales_reps AS sr\n    JOIN web_accounts AS a\n        ON a.sales_rep_id = sr.id\n    JOIN web_orders AS o\n        ON o.account_id = a.id\n    GROUP BY sr.region_id, sr.id, sr.name\n),\nranked_rep_sales AS (\n    SELECT\n        region_id,\n        sales_rep_name,\n        sales_amount,\n        RANK() OVER (\n            PARTITION BY region_id\n            ORDER BY sales_amount DESC\n        ) AS sales_rank\n    FROM rep_sales\n)\nSELECT\n    ro.region_name,\n    ro.order_count,\n    ro.total_sales_amount,\n    rs.sales_rep_name,\n    rs.sales_amount AS sales_rep_sales_amount\nFROM region_orders AS ro\nLEFT JOIN ranked_rep_sales AS rs\n    ON rs.region_id = ro.region_id\n   AND rs.sales_rank = 1\nORDER BY ro.region_name, rs.sales_rep_name;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 4
+      },
+      "submission_result": {
+        "columns": [
+          "region_name",
+          "order_count",
+          "total_sales_amount",
+          "sales_rep_name",
+          "sales_rep_sales_amount"
+        ],
+        "row_count": 4,
+        "csv_sha256": "e930bd7955b074aaecf2d11420925327a2158c8d0b7516ee9f3472d07d2b6570"
+      }
+    },
+    "spider:local132": {
+      "db_id": "EntertainmentAgency",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH ranked_ent_styles AS (\n  SELECT\n    EntertainerID,\n    StyleID,\n    ROW_NUMBER() OVER (\n      PARTITION BY EntertainerID\n      ORDER BY StyleStrength, StyleID\n    ) AS style_rank\n  FROM Entertainer_Styles\n),\nranked_customer_prefs AS (\n  SELECT\n    CustomerID,\n    StyleID,\n    ROW_NUMBER() OVER (\n      PARTITION BY CustomerID\n      ORDER BY PreferenceSeq, StyleID\n    ) AS pref_rank\n  FROM Musical_Preferences\n),\nent_pairs AS (\n  SELECT\n    EntertainerID,\n    MAX(CASE WHEN style_rank = 1 THEN StyleID END) AS style1,\n    MAX(CASE WHEN style_rank = 2 THEN StyleID END) AS style2\n  FROM ranked_ent_styles\n  WHERE style_rank <= 3\n  GROUP BY EntertainerID\n),\ncust_pairs AS (\n  SELECT\n    CustomerID,\n    MAX(CASE WHEN pref_rank = 1 THEN StyleID END) AS pref1,\n    MAX(CASE WHEN pref_rank = 2 THEN StyleID END) AS pref2\n  FROM ranked_customer_prefs\n  WHERE pref_rank <= 3\n  GROUP BY CustomerID\n)\nSELECT e.EntStageName, c.CustLastName\nFROM ent_pairs AS ep\nJOIN cust_pairs AS cp\n  ON (ep.style1 = cp.pref1 AND ep.style2 = cp.pref2)\n  OR (ep.style1 = cp.pref2 AND ep.style2 = cp.pref1)\nJOIN Entertainers AS e\n  ON e.EntertainerID = ep.EntertainerID\nJOIN Customers AS c\n  ON c.CustomerID = cp.CustomerID;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 6
+      },
+      "submission_result": {
+        "columns": [
+          "EntStageName",
+          "CustLastName"
+        ],
+        "row_count": 6,
+        "csv_sha256": "79c820de19c85d4ccfcb5bd41ea363a597589a69b30b2181c2e4b9e20676fa8d"
+      }
+    },
+    "spider:local133": {
+      "db_id": "EntertainmentAgency",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH style_scores AS (\n    SELECT\n        StyleID,\n        SUM(CASE PreferenceSeq\n                WHEN 1 THEN 3\n                WHEN 2 THEN 2\n                WHEN 3 THEN 1\n                ELSE 0\n            END) AS total_weighted_score\n    FROM Musical_Preferences\n    GROUP BY StyleID\n),\nscored_styles AS (\n    SELECT\n        StyleID,\n        total_weighted_score,\n        AVG(total_weighted_score) OVER () AS average_weighted_score\n    FROM style_scores\n)\nSELECT\n    StyleID,\n    total_weighted_score,\n    ABS(total_weighted_score - average_weighted_score) AS absolute_difference_from_average\nFROM scored_styles\nORDER BY StyleID;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 20
+      },
+      "submission_result": {
+        "columns": [
+          "StyleID",
+          "total_weighted_score",
+          "absolute_difference_from_average"
+        ],
+        "row_count": 20,
+        "csv_sha256": "bf44df2968618df88f087eef99217d0edb0f0d6c9e058cff284771fce14b4d25"
+      }
+    },
+    "spider:local152": {
+      "db_id": "imdb_movies",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH director_movies AS (\n    SELECT\n        dm.name_id AS director_id,\n        n.name AS director_name,\n        m.id AS movie_id,\n        m.year,\n        m.duration,\n        r.avg_rating,\n        r.total_votes\n    FROM director_mapping AS dm\n    JOIN movies AS m\n        ON m.id = dm.movie_id\n    JOIN names AS n\n        ON n.id = dm.name_id\n    LEFT JOIN ratings AS r\n        ON r.movie_id = m.id\n),\ndirector_stats AS (\n    SELECT\n        director_id,\n        director_name,\n        COUNT(*) AS movie_count,\n        AVG(avg_rating) AS avg_rating,\n        SUM(total_votes) AS total_votes,\n        MIN(avg_rating) AS minimum_rating,\n        MAX(avg_rating) AS maximum_rating,\n        SUM(duration) AS total_movie_duration\n    FROM director_movies\n    GROUP BY director_id, director_name\n),\nyearly_intervals AS (\n    SELECT\n        director_id,\n        year - LAG(year) OVER (\n            PARTITION BY director_id\n            ORDER BY year, movie_id\n        ) AS year_gap\n    FROM director_movies\n    WHERE year IS NOT NULL\n),\nintervals AS (\n    SELECT\n        director_id,\n        AVG(year_gap) AS average_inter_movie_duration\n    FROM yearly_intervals\n    WHERE year_gap IS NOT NULL\n    GROUP BY director_id\n),\ntop_directors AS (\n    SELECT\n        ds.director_id,\n        ds.director_name,\n        ds.movie_count,\n        ds.total_movie_duration,\n        ds.avg_rating,\n        ds.total_votes,\n        ds.minimum_rating,\n        ds.maximum_rating,\n        i.average_inter_movie_duration\n    FROM director_stats AS ds\n    LEFT JOIN intervals AS i\n        ON i.director_id = ds.director_id\n    ORDER BY ds.movie_count DESC, ds.total_movie_duration DESC\n    LIMIT 9\n)\nSELECT\n    director_id,\n    director_name,\n    movie_count,\n    ROUND(average_inter_movie_duration) AS average_inter_movie_duration,\n    ROUND(avg_rating, 2) AS average_rating,\n    total_votes,\n    minimum_rating,\n    maximum_rating,\n    total_movie_duration\nFROM top_directors\nORDER BY movie_count DESC, total_movie_duration DESC;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 9
+      },
+      "submission_result": {
+        "columns": [
+          "director_id",
+          "director_name",
+          "movie_count",
+          "average_inter_movie_duration",
+          "average_rating",
+          "total_votes",
+          "minimum_rating",
+          "maximum_rating",
+          "total_movie_duration"
+        ],
+        "row_count": 9,
+        "csv_sha256": "60a807ab173c672c70d81fa02c3c5db19190837f172a4bd836984a8f403ab05d"
+      }
+    },
+    "spider:local163": {
+      "db_id": "education_business",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH rank_averages AS (\n  SELECT FacRank, AVG(FacSalary) AS avg_salary\n  FROM university_faculty\n  GROUP BY FacRank\n),\ndistances AS (\n  SELECT\n    f.FacRank,\n    f.FacFirstName,\n    f.FacLastName,\n    f.FacSalary,\n    ABS(f.FacSalary - a.avg_salary) AS distance_from_avg\n  FROM university_faculty AS f\n  JOIN rank_averages AS a ON a.FacRank = f.FacRank\n),\nranked AS (\n  SELECT\n    FacRank,\n    FacFirstName,\n    FacLastName,\n    FacSalary,\n    RANK() OVER (PARTITION BY FacRank ORDER BY distance_from_avg) AS proximity_rank\n  FROM distances\n)\nSELECT FacRank, FacFirstName, FacLastName, FacSalary\nFROM ranked\nWHERE proximity_rank = 1\nORDER BY FacRank;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 4
+      },
+      "submission_result": {
+        "columns": [
+          "FacRank",
+          "FacFirstName",
+          "FacLastName",
+          "FacSalary"
+        ],
+        "row_count": 4,
+        "csv_sha256": "79585ba9819c14d162618ea6c4edcca741736d9267f4a3e2dcd9797b3a4298c8"
+      }
+    },
+    "spider:local169": {
+      "db_id": "city_legislation",
+      "submission": {
+        "status": "failed",
+        "reason": "no_final_answer"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "failed",
+        "correct": 0,
+        "detail": "no_final_answer"
+      }
+    },
+    "spider:local193": {
+      "db_id": "sqlite-sakila",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH initial_purchases AS (\n    SELECT customer_id, MIN(payment_date) AS initial_purchase\n    FROM payment\n    GROUP BY customer_id\n),\ncustomer_sales AS (\n    SELECT\n        p.customer_id,\n        SUM(p.amount) AS lifetime_sales,\n        SUM(CASE\n            WHEN julianday(p.payment_date) - julianday(i.initial_purchase) < 7.0\n            THEN p.amount ELSE 0\n        END) AS sales_7d,\n        SUM(CASE\n            WHEN julianday(p.payment_date) - julianday(i.initial_purchase) < 30.0\n            THEN p.amount ELSE 0\n        END) AS sales_30d\n    FROM payment AS p\n    JOIN initial_purchases AS i\n        ON p.customer_id = i.customer_id\n    GROUP BY p.customer_id\n)\nSELECT\n    ROUND(AVG(100.0 * sales_7d / lifetime_sales), 2) AS avg_ltv_pct_first_7_days,\n    ROUND(AVG(100.0 * sales_30d / lifetime_sales), 2) AS avg_ltv_pct_first_30_days,\n    ROUND(AVG(lifetime_sales), 2) AS avg_lifetime_sales_ltv\nFROM customer_sales\nWHERE lifetime_sales <> 0;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "avg_ltv_pct_first_7_days",
+          "avg_ltv_pct_first_30_days",
+          "avg_lifetime_sales_ltv"
+        ],
+        "row_count": 1,
+        "csv_sha256": "a2f91027da8d044e009c68cc20c1d68d9b8c2f5096c5c43ff8dd2d16b7c0ecbc"
+      }
+    },
+    "spider:local195": {
+      "db_id": "sqlite-sakila",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH actor_rental_counts AS (\n    SELECT\n        a.actor_id,\n        COUNT(DISTINCT r.rental_id) AS rentals\n    FROM actor AS a\n    JOIN film_actor AS fa ON fa.actor_id = a.actor_id\n    JOIN inventory AS i ON i.film_id = fa.film_id\n    JOIN rental AS r ON r.inventory_id = i.inventory_id\n    GROUP BY a.actor_id\n),\ntop_five AS (\n    SELECT actor_id\n    FROM actor_rental_counts\n    ORDER BY rentals DESC, actor_id\n    LIMIT 5\n),\ntop_five_films AS (\n    SELECT DISTINCT fa.film_id\n    FROM film_actor AS fa\n    JOIN top_five AS t ON t.actor_id = fa.actor_id\n),\ncustomers_featuring_top_five AS (\n    SELECT DISTINCT r.customer_id\n    FROM rental AS r\n    JOIN inventory AS i ON i.inventory_id = r.inventory_id\n    JOIN top_five_films AS f ON f.film_id = i.film_id\n)\nSELECT\n    100.0 * COUNT(*) / (SELECT COUNT(*) FROM customer) AS customer_percentage\nFROM customers_featuring_top_five;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "customer_percentage"
+        ],
+        "row_count": 1,
+        "csv_sha256": "f41503f405b8b045f5699a0cdf7b47b95f6a26099bc7db80bf7fca8f185312fc"
+      }
+    },
+    "spider:local198": {
+      "db_id": "chinook",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH country_customer_counts AS (\n  SELECT Country, COUNT(*) AS customer_count\n  FROM customers\n  GROUP BY Country\n),\ncountry_sales AS (\n  SELECT BillingCountry AS Country, SUM(Total) AS total_sales\n  FROM invoices\n  GROUP BY BillingCountry\n),\nqualifying_sales AS (\n  SELECT cs.total_sales\n  FROM country_sales AS cs\n  JOIN country_customer_counts AS cc ON cc.Country = cs.Country\n  WHERE cc.customer_count > 4\n),\nranked AS (\n  SELECT\n    total_sales,\n    ROW_NUMBER() OVER (ORDER BY total_sales) AS rn,\n    COUNT(*) OVER () AS n\n  FROM qualifying_sales\n)\nSELECT AVG(total_sales) AS median_total_sales\nFROM ranked\nWHERE rn IN ((n + 1) / 2, (n + 2) / 2);"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "median_total_sales"
+        ],
+        "row_count": 1,
+        "csv_sha256": "e3147c01d632dfd99a6a3e84b6881b63c7e39118e9210e052ac7a04ed2343314"
+      }
+    },
+    "spider:local201": {
+      "db_id": "modern_data",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH RECURSIVE chars(words, word_length, pos, signature) AS (\n    SELECT words, length(words), 1, ''\n    FROM (SELECT DISTINCT words FROM word_list)\n    WHERE length(words) BETWEEN 4 AND 5\n      AND substr(words, 1, 1) = 'r'\n    UNION ALL\n    SELECT words, word_length, pos + 1, signature || substr(words, pos, 1)\n    FROM chars\n    WHERE pos <= word_length\n),\nsignatures AS (\n    SELECT words, word_length, signature\n    FROM chars\n    WHERE pos = word_length + 1\n),\ngrouped AS (\n    SELECT word_length, signature, COUNT(*) AS anagram_count\n    FROM signatures\n    GROUP BY word_length, signature\n),\ncandidates AS (\n    SELECT s.words, g.anagram_count - 1 AS anagram_count\n    FROM signatures AS s\n    JOIN grouped AS g\n      ON g.word_length = s.word_length\n     AND g.signature = s.signature\n    WHERE g.anagram_count > 1\n)\nSELECT words, anagram_count\nFROM candidates\nORDER BY words\nLIMIT 10;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 0
+      },
+      "submission_result": {
+        "columns": [
+          "words",
+          "anagram_count"
+        ],
+        "row_count": 0,
+        "csv_sha256": "d4f1e4487cf3118c4c7573b5f70e81eb9cd74b83b3e159a7e2e79ccffec4bee6"
+      }
+    },
+    "spider:local218": {
+      "db_id": "EU_soccer",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH team_season_goals AS (\n    SELECT home_team_api_id AS team_api_id, season, SUM(home_team_goal) AS goals\n    FROM Match\n    GROUP BY home_team_api_id, season\n    UNION ALL\n    SELECT away_team_api_id AS team_api_id, season, SUM(away_team_goal) AS goals\n    FROM Match\n    GROUP BY away_team_api_id, season\n),\nteam_highest_season_goals AS (\n    SELECT team_api_id, MAX(goals) AS highest_season_goals\n    FROM team_season_goals\n    GROUP BY team_api_id\n),\nranked AS (\n    SELECT highest_season_goals,\n           ROW_NUMBER() OVER (ORDER BY highest_season_goals) AS rn,\n           COUNT(*) OVER () AS n\n    FROM team_highest_season_goals\n)\nSELECT AVG(highest_season_goals) AS median_highest_season_goals\nFROM ranked\nWHERE rn IN ((n + 1) / 2, (n + 2) / 2);"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "median_highest_season_goals"
+        ],
+        "row_count": 1,
+        "csv_sha256": "872b9e27dc8186f43644c7a76c298671c707624c2909d2c015a5a8ad0981ff18"
+      }
+    },
+    "spider:local221": {
+      "db_id": "EU_soccer",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH team_wins AS (\n    SELECT home_team_api_id AS team_api_id, COUNT(*) AS wins\n    FROM Match\n    WHERE home_team_goal > away_team_goal\n    GROUP BY home_team_api_id\n    UNION ALL\n    SELECT away_team_api_id AS team_api_id, COUNT(*) AS wins\n    FROM Match\n    WHERE away_team_goal > home_team_goal\n    GROUP BY away_team_api_id\n),\ntotals AS (\n    SELECT team_api_id, SUM(wins) AS wins\n    FROM team_wins\n    GROUP BY team_api_id\n)\nSELECT t.team_long_name AS team, totals.wins AS wins\nFROM totals\nJOIN Team t ON t.team_api_id = totals.team_api_id\nORDER BY totals.wins DESC\nLIMIT 10;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 10
+      },
+      "submission_result": {
+        "columns": [
+          "team",
+          "wins"
+        ],
+        "row_count": 10,
+        "csv_sha256": "97c0b0ebfbb74ab7fa4fee6c0ad5aa00256007a46e66594357bf7c918a099718"
+      }
+    },
+    "spider:local230": {
+      "db_id": "imdb_movies",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH high_rated_genre_counts AS (\n    SELECT g.genre, COUNT(DISTINCT g.movie_id) AS movie_count\n    FROM genre AS g\n    JOIN ratings AS r ON r.movie_id = g.movie_id\n    WHERE r.avg_rating > 8\n    GROUP BY g.genre\n),\ntop_genres AS (\n    SELECT genre\n    FROM high_rated_genre_counts\n    ORDER BY movie_count DESC, genre\n    LIMIT 3\n),\ndirector_counts AS (\n    SELECT n.name AS director, COUNT(DISTINCT m.id) AS movie_count\n    FROM top_genres AS tg\n    JOIN genre AS g ON g.genre = tg.genre\n    JOIN movies AS m ON m.id = g.movie_id\n    JOIN ratings AS r ON r.movie_id = m.id\n    JOIN director_mapping AS dm ON dm.movie_id = m.id\n    JOIN names AS n ON n.id = dm.name_id\n    WHERE r.avg_rating > 8\n    GROUP BY n.id, n.name\n)\nSELECT director, movie_count\nFROM director_counts\nORDER BY movie_count DESC, director\nLIMIT 4;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 4
+      },
+      "submission_result": {
+        "columns": [
+          "director",
+          "movie_count"
+        ],
+        "row_count": 4,
+        "csv_sha256": "47525f910548de617294243f160a74cbf7e327a894c6ce07362b480f46e1503d"
+      }
+    },
+    "spider:local262": {
+      "db_id": "stacking",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH stack_scores AS (\n  SELECT name, version, 1 AS step, score_1 AS stack_test_score FROM stack_ok_score\n  UNION ALL\n  SELECT name, version, 2 AS step, score_2 AS stack_test_score FROM stack_ok_score\n  UNION ALL\n  SELECT name, version, 3 AS step, score_3 AS stack_test_score FROM stack_ok_score\n),\nqualifying AS (\n  SELECT s.name, s.version, s.step\n  FROM stack_scores AS s\n  JOIN model_score AS m\n    ON m.name = s.name\n   AND m.version = s.version\n   AND m.step = s.step\n  WHERE m.model <> 'Stack'\n  GROUP BY s.name, s.version, s.step, s.stack_test_score\n  HAVING MAX(m.test_score) < s.stack_test_score\n),\nsolution_counts AS (\n  SELECT name, COUNT(*) AS total_occurrences\n  FROM solution\n  GROUP BY name\n),\nqualifying_counts AS (\n  SELECT name, COUNT(*) AS qualifying_occurrences\n  FROM qualifying\n  GROUP BY name\n)\nSELECT q.name\nFROM qualifying_counts AS q\nJOIN solution_counts AS c ON c.name = q.name\nWHERE q.qualifying_occurrences > c.total_occurrences\nORDER BY q.name;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 7
+      },
+      "submission_result": {
+        "columns": [
+          "name"
+        ],
+        "row_count": 7,
+        "csv_sha256": "d901d3f04ac408c7902d53b3f99f1f7da170f98baf2fbe561f91fc364653117c"
+      }
+    },
+    "spider:local263": {
+      "db_id": "stacking",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH step_scores AS (\n    SELECT\n        ss.name,\n        ss.version,\n        ss.step,\n        ss.L1_model,\n        MAX(CASE WHEN ms.model <> 'Stack' THEN ms.test_score END) AS best_non_stack,\n        MAX(CASE WHEN ms.model = 'Stack' THEN ms.test_score END) AS stack_score\n    FROM stack_ok AS ss\n    JOIN model_score AS ms\n      ON ms.name = ss.name\n     AND ms.version = ss.version\n     AND ms.step = ss.step\n    GROUP BY ss.name, ss.version, ss.step, ss.L1_model\n),\nmodel_status AS (\n    SELECT\n        name,\n        version,\n        L1_model,\n        CASE\n            WHEN MAX(CASE WHEN best_non_stack < stack_score THEN 1 ELSE 0 END) = 1\n                THEN 'strong'\n            WHEN MAX(CASE WHEN best_non_stack = stack_score THEN 1 ELSE 0 END) = 1\n                THEN 'soft'\n        END AS status\n    FROM step_scores\n    GROUP BY name, version, L1_model\n),\ncounts AS (\n    SELECT status, L1_model, COUNT(*) AS occurrences\n    FROM model_status\n    WHERE status IN ('strong', 'soft')\n    GROUP BY status, L1_model\n),\nranked AS (\n    SELECT\n        status,\n        L1_model,\n        occurrences,\n        RANK() OVER (PARTITION BY status ORDER BY occurrences DESC) AS position\n    FROM counts\n)\nSELECT status, L1_model, occurrences\nFROM ranked\nWHERE position = 1\nORDER BY status, L1_model;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 2
+      },
+      "submission_result": {
+        "columns": [
+          "status",
+          "L1_model",
+          "occurrences"
+        ],
+        "row_count": 2,
+        "csv_sha256": "e783ba4a7c6d0e8fd84d856b23fe8a5f281632db32d850ca504d60501989e145"
+      }
+    },
+    "spider:local272": {
+      "db_id": "oracle_sql",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH order_lines AS (\n  SELECT\n    id AS line_id,\n    product_id,\n    qty,\n    COALESCE(\n      SUM(qty) OVER (\n        PARTITION BY product_id\n        ORDER BY id\n        ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING\n      ),\n      0\n    ) AS cum_start,\n    SUM(qty) OVER (\n      PARTITION BY product_id\n      ORDER BY id\n      ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n    ) AS cum_end\n  FROM orderlines\n  WHERE order_id = 423\n),\nstock AS (\n  SELECT\n    i.product_id,\n    l.aisle,\n    l.position,\n    COALESCE(\n      SUM(i.qty) OVER (\n        PARTITION BY i.product_id\n        ORDER BY p.purchased, i.qty, l.aisle, l.position, i.id\n        ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING\n      ),\n      0\n    ) AS stock_start,\n    SUM(i.qty) OVER (\n      PARTITION BY i.product_id\n      ORDER BY p.purchased, i.qty, l.aisle, l.position, i.id\n      ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n    ) AS stock_end\n  FROM inventory AS i\n  JOIN purchases AS p\n    ON p.id = i.purchase_id\n   AND p.product_id = i.product_id\n  JOIN locations AS l\n    ON l.id = i.location_id\n  WHERE l.warehouse = 1\n),\nallocations AS (\n  SELECT\n    ol.line_id,\n    ol.product_id,\n    s.aisle,\n    s.position,\n    s.stock_start,\n    MAX(\n      0,\n      MIN(ol.cum_end, s.stock_end) - MAX(ol.cum_start, s.stock_start)\n    ) AS pick_qty\n  FROM order_lines AS ol\n  JOIN stock AS s\n    ON s.product_id = ol.product_id\n)\nSELECT product_id, aisle, position, pick_qty\nFROM allocations\nWHERE pick_qty > 0\nORDER BY line_id, stock_start;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 5
+      },
+      "submission_result": {
+        "columns": [
+          "product_id",
+          "aisle",
+          "position",
+          "pick_qty"
+        ],
+        "row_count": 5,
+        "csv_sha256": "f9fe7f8f06e4782fddc7349edc3823a52deb41a32196cad421d03e52b2abd907"
+      }
+    },
+    "spider:local274": {
+      "db_id": "oracle_sql",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH picked AS (\n  SELECT pl.product_id, pl.qty\n  FROM picking_line AS pl\n  JOIN picking_list AS pk ON pk.id = pl.picklist_id\n  WHERE pl.order_id = 421\n)\nSELECT p.name AS product, AVG(picked.qty) AS average_units_picked\nFROM picked\nJOIN products AS p ON p.id = picked.product_id\nGROUP BY picked.product_id, p.name\nORDER BY p.name"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 2
+      },
+      "submission_result": {
+        "columns": [
+          "product",
+          "average_units_picked"
+        ],
+        "row_count": 2,
+        "csv_sha256": "5f691f444818df9b09a24aab65b359a3844da3a09272a430997f63da8ace234d"
+      }
+    },
+    "spider:local277": {
+      "db_id": "oracle_sql",
+      "submission": {
+        "status": "failed",
+        "reason": "call_budget_exhausted"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "failed",
+        "correct": 0,
+        "detail": "call_budget_exhausted"
+      }
+    },
+    "spider:local284": {
+      "db_id": "bank_sales_trading",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH rates AS (\n  SELECT \"loss_rate_%\" AS loss_rate\n  FROM veg_loss_rate_df\n),\nstats AS (\n  SELECT AVG(loss_rate) AS avg_loss_rate,\n         AVG(loss_rate * loss_rate) - AVG(loss_rate) * AVG(loss_rate) AS variance\n  FROM rates\n),\nthresholds AS (\n  SELECT avg_loss_rate,\n         sqrt(MAX(variance, 0.0)) AS stddev_loss_rate\n  FROM stats\n),\nclassified AS (\n  SELECT r.loss_rate, t.avg_loss_rate, t.stddev_loss_rate\n  FROM rates AS r\n  CROSS JOIN thresholds AS t\n)\nSELECT avg_loss_rate,\n       SUM(CASE WHEN loss_rate < avg_loss_rate - stddev_loss_rate THEN 1 ELSE 0 END) AS items_below_one_stddev,\n       SUM(CASE WHEN loss_rate > avg_loss_rate + stddev_loss_rate THEN 1 ELSE 0 END) AS items_above_one_stddev,\n       SUM(CASE WHEN loss_rate >= avg_loss_rate - stddev_loss_rate\n                     AND loss_rate <= avg_loss_rate + stddev_loss_rate\n                THEN 1 ELSE 0 END) AS items_within_one_stddev\nFROM classified;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "correct",
+        "correct": 1,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "avg_loss_rate",
+          "items_below_one_stddev",
+          "items_above_one_stddev",
+          "items_within_one_stddev"
+        ],
+        "row_count": 1,
+        "csv_sha256": "4e16bda84a283da953c2ba1ad5cef522c1f552820f20e153926e3d61acc0ac53"
+      }
+    },
+    "spider:local297": {
+      "db_id": "bank_sales_trading",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH monthly AS (\n  SELECT\n    customer_id,\n    date(txn_date, 'start of month') AS month_start,\n    SUM(\n      CASE\n        WHEN txn_type = 'deposit' THEN txn_amount\n        WHEN txn_type = 'withdrawal' THEN -txn_amount\n        ELSE 0\n      END\n    ) AS monthly_net\n  FROM customer_transactions\n  GROUP BY customer_id, date(txn_date, 'start of month')\n),\nbalances AS (\n  SELECT\n    customer_id,\n    month_start,\n    SUM(monthly_net) OVER (\n      PARTITION BY customer_id\n      ORDER BY month_start\n      ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n    ) AS closing_balance\n  FROM monthly\n),\nmonth_comparison AS (\n  SELECT\n    customer_id,\n    closing_balance AS current_balance,\n    LAG(closing_balance) OVER (\n      PARTITION BY customer_id\n      ORDER BY month_start\n    ) AS prior_balance,\n    ROW_NUMBER() OVER (\n      PARTITION BY customer_id\n      ORDER BY month_start DESC\n    ) AS recency\n  FROM balances\n),\nlatest_growth AS (\n  SELECT\n    customer_id,\n    CASE\n      WHEN prior_balance IS NULL OR prior_balance = 0\n        THEN current_balance * 100.0\n      ELSE (current_balance - prior_balance) * 100.0 / prior_balance\n    END AS growth_rate\n  FROM month_comparison\n  WHERE recency = 1\n)\nSELECT\n  100.0 * SUM(CASE WHEN growth_rate > 5 THEN 1 ELSE 0 END) / COUNT(*) AS percentage_customers\nFROM latest_growth;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "percentage_customers"
+        ],
+        "row_count": 1,
+        "csv_sha256": "73d765bfffc36e470e506ed454e976f76f8f6d76808c175cbc9376ae1758cf11"
+      }
+    },
+    "spider:local330": {
+      "db_id": "log",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH ranked AS (\n  SELECT\n    session,\n    path,\n    ROW_NUMBER() OVER (\n      PARTITION BY session\n      ORDER BY stamp, rowid\n    ) AS first_rank,\n    ROW_NUMBER() OVER (\n      PARTITION BY session\n      ORDER BY stamp DESC, rowid DESC\n    ) AS last_rank\n  FROM activity_log\n),\nendpoints AS (\n  SELECT session, path\n  FROM ranked\n  WHERE first_rank = 1 OR last_rank = 1\n)\nSELECT path, COUNT(*) AS unique_sessions\nFROM endpoints\nGROUP BY path\nORDER BY path;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 8
+      },
+      "submission_result": {
+        "columns": [
+          "path",
+          "unique_sessions"
+        ],
+        "row_count": 8,
+        "csv_sha256": "49bfdc53aeacad9972dbfd43a595002ada324732e5e433c677363430fd63d265"
+      }
+    },
+    "spider:local335": {
+      "db_id": "f1",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH driver_season_points AS (\n    SELECT\n        r.year,\n        res.constructor_id,\n        res.driver_id,\n        SUM(res.points) AS driver_points\n    FROM races AS r\n    JOIN results AS res ON res.race_id = r.race_id\n    WHERE r.year >= 2001\n    GROUP BY r.year, res.constructor_id, res.driver_id\n    HAVING SUM(res.points) > 0\n),\nseason_minimum AS (\n    SELECT year, MIN(driver_points) AS fewest_points\n    FROM driver_season_points\n    GROUP BY year\n),\nconstructor_lowest_seasons AS (\n    SELECT d.constructor_id, d.year\n    FROM driver_season_points AS d\n    JOIN season_minimum AS m\n      ON m.year = d.year\n     AND m.fewest_points = d.driver_points\n    GROUP BY d.constructor_id, d.year\n)\nSELECT\n    c.name AS constructor,\n    COUNT(*) AS seasons_with_lowest_scoring_driver\nFROM constructor_lowest_seasons AS l\nJOIN constructors AS c ON c.constructor_id = l.constructor_id\nGROUP BY l.constructor_id\nORDER BY seasons_with_lowest_scoring_driver DESC\nLIMIT 5;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 5
+      },
+      "submission_result": {
+        "columns": [
+          "constructor",
+          "seasons_with_lowest_scoring_driver"
+        ],
+        "row_count": 5,
+        "csv_sha256": "fdeb78054d1090ee305f82cb0c2890332c513c1038cfb017d0034d7709b24b77"
+      }
+    },
+    "spider:local354": {
+      "db_id": "f1",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH driver_seasons AS (\n  SELECT driver_id, year,\n         MIN(round) AS first_round,\n         MAX(round) AS last_round,\n         COUNT(DISTINCT round) AS round_count\n  FROM (\n    SELECT r.driver_id, ra.year, ra.round\n    FROM results r\n    JOIN races ra ON ra.race_id = r.race_id\n    WHERE ra.year BETWEEN 1950 AND 1959\n    UNION ALL\n    SELECT sr.driver_id, ra.year, ra.round\n    FROM sprint_results sr\n    JOIN races ra ON ra.race_id = sr.race_id\n    WHERE ra.year BETWEEN 1950 AND 1959\n  ) participation\n  GROUP BY driver_id, year\n  HAVING COUNT(DISTINCT round) >= 2\n),\nendpoints AS (\n  SELECT ds.driver_id, ds.year,\n         MIN(CASE WHEN p.round = ds.first_round THEN p.constructor_id END) AS first_constructor_id,\n         MIN(CASE WHEN p.round = ds.last_round THEN p.constructor_id END) AS last_constructor_id\n  FROM driver_seasons ds\n  JOIN (\n    SELECT r.driver_id, ra.year, ra.round, r.constructor_id\n    FROM results r\n    JOIN races ra ON ra.race_id = r.race_id\n    WHERE ra.year BETWEEN 1950 AND 1959\n    UNION ALL\n    SELECT sr.driver_id, ra.year, ra.round, sr.constructor_id\n    FROM sprint_results sr\n    JOIN races ra ON ra.race_id = sr.race_id\n    WHERE ra.year BETWEEN 1950 AND 1959\n  ) p ON p.driver_id = ds.driver_id AND p.year = ds.year\n  WHERE p.round IN (ds.first_round, ds.last_round)\n  GROUP BY ds.driver_id, ds.year\n)\nSELECT d.full_name AS driver, e.year AS season, c.name AS constructor\nFROM endpoints e\nJOIN drivers d ON d.driver_id = e.driver_id\nJOIN constructors c ON c.constructor_id = e.first_constructor_id\nWHERE e.first_constructor_id = e.last_constructor_id\nORDER BY e.year, d.full_name;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 249
+      },
+      "submission_result": {
+        "columns": [
+          "driver",
+          "season",
+          "constructor"
+        ],
+        "row_count": 249,
+        "csv_sha256": "49db6feb5c1d6b557c6d38f9be2750ccbf662ed34bdcad31f4c114b214adf101"
+      }
+    },
+    "spider:local355": {
+      "db_id": "f1",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH appearances AS (\n    SELECT DISTINCT\n           r.driver_id,\n           ra.year,\n           ra.round,\n           r.constructor_id\n    FROM results AS r\n    JOIN races AS ra ON ra.race_id = r.race_id\n),\nsequenced AS (\n    SELECT driver_id,\n           year,\n           round,\n           constructor_id,\n           LAG(round) OVER (\n               PARTITION BY driver_id, year ORDER BY round\n           ) AS before_round,\n           LAG(constructor_id) OVER (\n               PARTITION BY driver_id, year ORDER BY round\n           ) AS before_constructor,\n           LEAD(round) OVER (\n               PARTITION BY driver_id, year ORDER BY round\n           ) AS after_round,\n           LEAD(constructor_id) OVER (\n               PARTITION BY driver_id, year ORDER BY round\n           ) AS after_constructor\n    FROM appearances\n),\nhiatuses AS (\n    SELECT before_round + 1 AS first_missed_round,\n           round - before_round - 1 AS missed_races,\n           round - 1 AS last_missed_round,\n           before_constructor,\n           after_constructor\n    FROM sequenced\n    WHERE before_round IS NOT NULL\n      AND after_round IS NOT NULL\n      AND round - before_round > 1\n      AND after_round - round > 1\n)\nSELECT AVG(first_missed_round) AS average_first_round,\n       AVG(last_missed_round) AS average_last_round\nFROM hiatuses\nWHERE missed_races < 3\n  AND before_constructor <> after_constructor;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 1
+      },
+      "submission_result": {
+        "columns": [
+          "average_first_round",
+          "average_last_round"
+        ],
+        "row_count": 1,
+        "csv_sha256": "1be3b586a48d334a485869e0e88c34a18577799e9a976be72066a85f81316221"
+      }
+    },
+    "spider:local360": {
+      "db_id": "log",
+      "submission": {
+        "status": "predicted",
+        "sql": "WITH ordered AS (\n  SELECT\n    session,\n    stamp,\n    path,\n    search_type,\n    ROW_NUMBER() OVER (\n      PARTITION BY session\n      ORDER BY stamp, rowid\n    ) AS event_num\n  FROM activity_log\n),\ntargets AS (\n  SELECT session, MIN(event_num) AS first_target_event\n  FROM ordered\n  WHERE path IN ('/detail', '/complete')\n  GROUP BY session\n),\npre_events AS (\n  SELECT o.session, o.event_num, o.path, o.search_type\n  FROM ordered AS o\n  LEFT JOIN targets AS t ON t.session = o.session\n  WHERE o.search_type IS NOT NULL\n    AND o.search_type <> ''\n    AND (t.first_target_event IS NULL OR o.event_num < t.first_target_event)\n),\nsession_counts AS (\n  SELECT session, COUNT(*) AS event_count\n  FROM pre_events\n  GROUP BY session\n),\nminimum_sessions AS (\n  SELECT session\n  FROM session_counts\n  WHERE event_count = (SELECT MIN(event_count) FROM session_counts)\n)\nSELECT p.session, p.path, p.search_type\nFROM pre_events AS p\nJOIN minimum_sessions AS m ON m.session = p.session\nORDER BY p.session, p.event_num;"
+      },
+      "grade": {
+        "dataset": "spider",
+        "difficulty": null,
+        "status": "incorrect",
+        "correct": 0,
+        "rows": 28
+      },
+      "submission_result": {
+        "columns": [
+          "session",
+          "path",
+          "search_type"
+        ],
+        "row_count": 28,
+        "csv_sha256": "2544776c6c88530a91b78672483b862684123c711d0b712f7ee4f1b7ac1eb1e0"
+      }
+    }
+  }
+}

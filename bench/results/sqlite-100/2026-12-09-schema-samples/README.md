@@ -54,3 +54,66 @@
 - **bird:1014** — `results`에서 경기 완주 시간과 최단 랩 시간이 (5690616, 1:27.452), (5696094, 1:27.739), (5698779, 1:28.090)로 전달됐다. 같은 요청에 `lapTimes`의 랩 기록 (1:49.088, 109088), (1:33.740, 93740), (1:31.600, 91600)도 있었다. 후보는 `lapTimes.milliseconds`를 숫자로 정렬해 서킷별 최단 랩을 골랐다. 국가와 운전자까지 포함한 4열을 반환했다. 기준 답안은 서킷과 시간 문자열 2열이다. 후보 공식 판정은 `incorrect`다.
 
 고정 100문항의 단일 실행이다. 제품 기본값 변경에는 다른 실행에서의 재현성과 운영 데이터의 외부 모델 전달 범위를 함께 검토해야 한다. [이슈 #309](https://github.com/CausalInferenceLab/Lang2SQL/issues/309)
+
+## 문항별 SQL과 실행 기록
+
+- [submissions.json](submissions.json)은 원래 실행의 문항별 최종 SQL(96/100), 미제출 사유, EX 판정과 실행 설정을 담는다. BIRD의 제출·기준 결과는 열 이름, 행 수, 재생성한 CSV의 SHA-256으로 확인할 수 있다. Spider에는 원래 제출 CSV의 열 이름·행 수·SHA-256을 기록했다. 기준 결과표와 허용 대안은 매니페스트가 고정한다.
+- [execution-log.jsonl](execution-log.jsonl)은 문항 시작·종료, 모델 요청·응답, 토큰 사용량, 도구 호출·결과와 오류 유형을 원본 이벤트 순서로 기록한다. 전체 1,468개 이벤트다. 원본 이벤트 번호를 유지하므로 번호가 연속되지 않을 수 있다.
+
+공개 기록에는 최종 SQL과 실행을 검산하는 데 필요한 필드를 담았다. 전체 결과 행은 아래 절차로 원본 DB에서 재생성한다. 질문, 기준 SQL 또는 기준 결과표는 고정 매니페스트의 데이터셋에서 찾을 수 있다. EX와 질문 기준 판정의 차이는 [이슈 #379](https://github.com/CausalInferenceLab/Lang2SQL/issues/379)에서 다룬다.
+
+### 저장된 SQL 재채점과 결과표 생성
+
+위에 명시한 평가기 커밋을 체크아웃하고 평가기 디렉터리에서 실행한다. `ARTIFACTS`는 이 보고서와 `submissions.json`이 있는 디렉터리다. `DATA`는 원본 데이터 디렉터리다. `OUT`은 아직 존재하지 않는 출력 경로다. 매니페스트는 `bench/sqlite-comparison-50x2.json`를 사용한다. 이 절차는 모델 API를 호출하지 않는다.
+
+```bash
+MANIFEST=bench/sqlite-comparison-50x2.json
+.venv/bin/python - "$ARTIFACTS" "$MANIFEST" "$DATA" "$OUT" <<'PYTHON'
+import csv
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+from bench.sqlite_benchmark.dataset import load_suite
+from bench.sqlite_benchmark.scoring import _query, score_suite
+from bench.sqlite_benchmark.versioning import verify_rescore
+
+os.environ["TZ"] = "UTC"
+time.tzset()
+artifacts, manifest_path, data, output = map(Path, sys.argv[1:])
+bundle = json.loads((artifacts / "submissions.json").read_bytes())
+verify_rescore(bundle["settings"], manifest_path)
+manifest = json.loads(manifest_path.read_bytes())
+suite = load_suite(manifest, data)
+submissions = {key: case["submission"] for key, case in bundle["cases"].items()}
+output.mkdir()
+score_suite(suite, submissions, manifest["evaluation"], output)
+
+runtime = manifest["evaluation"]["runtime"]
+for case in suite.cases:
+    if not case.key.startswith("bird:"):
+        continue
+    ident = case.key.split(":", 1)[1]
+    queries = {
+        "reference": suite.bird_gold[case.key],
+        "submission": submissions[case.key].get("sql"),
+    }
+    for kind, sql in queries.items():
+        if sql is None:
+            continue
+        columns, rows = _query(
+            case.db_path, sql, runtime["sql_timeout_seconds"],
+            runtime["final_result_row_limit"],
+        )
+        path = output / "bird-results" / kind / f"{ident}.csv"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(columns)
+            writer.writerows(rows)
+PYTHON
+```
+
+`OUT`에 문항별 판정과 전체 집계가 생성된다. BIRD는 `bird-results/reference`와 `bird-results/submission`에 문항 ID별 CSV를 생성한다. Spider가 포함된 실행은 `spider-results`에 제출 CSV를 생성한다. 저장 SQL로 재채점한 Spider 제출 CSV 48개와 판정·집계 JSON 2개가 원래 실행과 바이트 단위로 일치함을 확인했다.
