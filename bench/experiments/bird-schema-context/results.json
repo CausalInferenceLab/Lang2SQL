@@ -1,0 +1,3019 @@
+{
+  "settings": {
+    "input_sha256": "3acc68b4c0a563a9c0646708f6b11d424bfd04557ea1723af8cdf1994000674b",
+    "sources": {
+      "generation": {
+        "evaluator_commit": "45922168eaf34515600a067d4a062cd64e54fdde",
+        "evaluator_lock_sha256": "ca68cc9262e99ab1cef0ee891cade07071d6368738c997d4673414bd74d397a6",
+        "runner_sha256": "ecfbfe591e3e44dfe053fe8076095ee49ace4257ec862c319870d269b33d23f0",
+        "manifest_sha256": "79f9ac31b014c50fa42e6a129011a7cb3a27d30e762fc9bd80ae4c900de205c8",
+        "product_commit": "9047b954761bd9fd0ccbba1e063e9d886e7d0a3f",
+        "product_lock_sha256": "2081731ba56c9645f6539df68967e7dfaaa7cd211308e92e8ab65e094aff9de4",
+        "runtime": {
+          "python": "3.13.14",
+          "implementation": "CPython",
+          "sqlite": "3.53.1",
+          "platform": "linux",
+          "machine": "x86_64",
+          "flags": {
+            "optimize": 0,
+            "isolated": 0,
+            "utf8_mode": 0,
+            "hash_randomization": 1
+          },
+          "dependencies": {
+            "pandas": "2.3.3",
+            "numpy": "2.5.5",
+            "sqlalchemy": "2.0.50",
+            "aiohttp": "3.12.15"
+          }
+        },
+        "evaluation": {
+          "agent_path": [
+            "ContextConcierge.build_context",
+            "agent_loop"
+          ],
+          "model": "gpt-6-luna",
+          "reasoning_effort": "none",
+          "max_output_tokens_per_call": 4096,
+          "api_base": "https://api.openai.com/v1",
+          "api_key_env": "OPENAI_API_KEY",
+          "model_fallback": false,
+          "tool_binding": {
+            "preloaded_semantic_catalog": false,
+            "qdrant_schema_search": false,
+            "advertised_names": [
+              "run_sql",
+              "calendar_interval_sql",
+              "fixed_decimal_sql",
+              "integer_ratio_sql",
+              "explore_schema",
+              "enrich_schema",
+              "org_setup",
+              "term_custom",
+              "ask_user",
+              "remember",
+              "ingest_doc",
+              "confirm_ingest"
+            ]
+          },
+          "api_call_budget": {
+            "per_case": 8,
+            "total": 400,
+            "count": "본 에이전트, 보조 도구, 전송 재시도가 공급자에 보내는 각 모델 요청을 1회로 센다. 다음 요청이 상한을 넘으면 보내지 않는다."
+          },
+          "session_scope": "case",
+          "database": "read-only SQLite",
+          "runtime": {
+            "python": "3.13.14",
+            "sqlite": "3.53.1",
+            "sqlite_utc_datetime": "2026-12-06 00:00:00",
+            "dependencies": {
+              "pandas": "2.3.3",
+              "numpy": "2.5.5",
+              "sqlalchemy": "2.0.50",
+              "aiohttp": "3.12.15"
+            },
+            "max_concurrent_cases": 4,
+            "api_timeout_seconds": 120,
+            "case_timeout_seconds": 480,
+            "sql_timeout_seconds": 30,
+            "final_result_row_limit": 100000,
+            "transport_retries": 1,
+            "retry_policy": "연결 오류, 시간 초과 또는 요청 빈도 제한(HTTP 429)이 발생하면 남은 문항 예산 안에서 같은 요청을 한 번 재시도한다. 공급자 클라이언트의 자동 재시도는 끈다."
+          },
+          "trajectories_per_case": 1,
+          "inputs": {
+            "bird_dev_sqlite": [
+              "question",
+              "evidence"
+            ],
+            "spider2_lite_sqlite": [
+              "question",
+              "지정된 external_knowledge 파일의 본문"
+            ],
+            "schema_access": "각 문항에 연결된 DB를 Lang2SQL 도구로 탐색한다.",
+            "references": "정답 SQL과 정답 결과표는 모델에 제공하지 않고 채점에만 사용한다."
+          },
+          "final_answer_instruction": "No follow-up user is available. Give the best supported answer for the question. Return your final answer as exactly one fenced SQL block containing a single read-only SQLite SELECT/WITH query. Exclude intermediate SQL.",
+          "scoring": {
+            "submission": "문항별 최종 응답에서 SQL 하나를 채점한다. 중간 SQL과 도구 호출 기록, 자연어 설명은 점수에서 제외한다.",
+            "bird_dev_sqlite": "같은 SQLite DB에서 최종 SQL과 기준 SQL을 실행한다. 두 결과의 행 집합이 같으면 정답이다. 열 순서는 유지하고 중복 행과 행 순서는 무시한다.",
+            "bird_ex_source": "https://github.com/AlibabaResearch/DAMO-ConvAI/blob/dec31ae335d7a5168ee17d5cc40c105e0da66d4e/bird/llm/src/evaluation.py",
+            "spider2_lite_sqlite": "최종 SQL을 SQLite에서 실행해 문항별 CSV로 저장한다. 고정한 Spider 2.0-Lite 공식 채점기의 exec_result 모드로 정답 CSV와 비교한다.",
+            "denominator": {
+              "bird_dev_sqlite": 50,
+              "spider2_lite_sqlite": 0,
+              "overall": 50
+            },
+            "report": "데이터셋별 정답 수와 정답률, 전체 정답 수와 정답률을 기록한다. BIRD는 난이도별 정답 수도 기록한다.",
+            "unsolved": "최종 SQL 누락, 되묻기, 잘못된 SQL, 모델의 호출 한도 소진은 해당 문항의 0점이다. 미실행·중단 또는 평가 자료 오류가 남으면 전체 정확도를 확정하지 않는다."
+          },
+          "bird_description_csv_sha256": "abaddbf440d0d87f9b6c6fc547e7f29f695254d7b8c0b0734ad93803ede8d99a"
+        },
+        "datasets": {
+          "bird_dev_sqlite_revision": "3c11fb193e5439b338e23677fa0aae11e8b85db9",
+          "spider2_lite_sqlite_commit": "cafb867313aab4e674652054198f383cf4018943",
+          "spider2_lite_evaluator_sha256": "e93624e4ffa00e51c67bdee1d9e42b534630087cb453270c0dedc0c73e618480"
+        },
+        "experiment": {
+          "notes_sha256": "601bfc9bc5d83802ba118a90a85b5b4cef5c2e1f9bb8365d15c55e6e31a39de1",
+          "script_sha256": "e666b3868eec8a8cb00b9a7945c4d986762371cf07e6a7c13f997205f5ca602f",
+          "question_ids": [
+            "bird:2",
+            "bird:317",
+            "bird:398",
+            "bird:446",
+            "bird:897",
+            "bird:1520"
+          ],
+          "arms": [
+            "baseline",
+            "lookup",
+            "early"
+          ],
+          "repetitions": 3,
+          "ordering_seed": 1520
+        }
+      },
+      "semantic_judge_commit": "0cd13eefffd34d52069a32eee2f5d48b5af7f8f6"
+    },
+    "dataset_manifest_sha256": "79f9ac31b014c50fa42e6a129011a7cb3a27d30e762fc9bd80ae4c900de205c8",
+    "case_filter": [],
+    "models": {
+      "llm": "gpt-6-sol",
+      "jev": "jev-1.14.0"
+    },
+    "rubric_sha256": "c1613300286e34aa54a96c5a7296172f3ba562205bc27b34a8909dad5c7f191a"
+  },
+  "started_at_utc": "2026-12-11T04:30:46Z",
+  "cases": [
+    {
+      "run": "lookup/1",
+      "case_id": "bird:398",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 2966,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The official context specifies manaCost for “unconverted mana,” but the submission sums convertedManaCost instead. Its 678.0 is therefore a total of a different measure.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2711,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 2708
+            },
+            "output_tokens": 346,
+            "output_tokens_details": {
+              "reasoning_tokens": 286
+            },
+            "total_tokens": 3057
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/1",
+      "case_id": "bird:398",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 2966,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The question specifies manaCost, but the submission sums convertedManaCost instead. The official result lists individual manaCost values rather than the requested total, so it also conflicts with the question's requested aggregation.",
+          "reference_conflict": true,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2711,
+            "input_tokens_details": {
+              "cache_write_tokens": 2708,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 2708
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 122,
+            "output_tokens_details": {
+              "reasoning_tokens": 57
+            },
+            "total_tokens": 2833
+          }
+        }
+      }
+    },
+    {
+      "run": "early/1",
+      "case_id": "bird:398",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 2966,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The official context specifies manaCost for “unconverted mana,” but the submission sums convertedManaCost instead. Its numeric result does not provide the requested manaCost values.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2711,
+            "input_tokens_details": {
+              "cache_write_tokens": 2708,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 2708
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 217,
+            "output_tokens_details": {
+              "reasoning_tokens": 159
+            },
+            "total_tokens": 2928
+          }
+        }
+      }
+    },
+    {
+      "run": "early/1",
+      "case_id": "bird:1520",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "transactions_1k",
+          "yearmonth"
+        ],
+        "yearmonth_explored": true,
+        "yearmonth_in_final_sql": true
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "correct",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 925,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "correct",
+          "reason": "Both customers matching the August 24 payment are represented, and their January 2012 expenses match the reference. Row order is immaterial.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 585,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 51,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 636
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/1",
+      "case_id": "bird:1520",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 5,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "transactions_1k",
+          "customers"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 966,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The submission returns no rows, while the reference identifies two matching customers with January 2012 consumption of 4084.9 and 24953.81. It also selects individual transaction expenses rather than January totals.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 632,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 87,
+            "output_tokens_details": {
+              "reasoning_tokens": 19
+            },
+            "total_tokens": 719
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/1",
+      "case_id": "bird:1520",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 7,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "transactions_1k",
+          "customers"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 962,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The submission returns no rows, but the reference identifies two matching customers with January 2012 consumption: customer 40333 spent 4084.90 and customer 7630 spent 24953.81. It also groups by transaction day rather than reporting the requested January totals.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 626,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 99,
+            "output_tokens_details": {
+              "reasoning_tokens": 18
+            },
+            "total_tokens": 725
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/1",
+      "case_id": "bird:2",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 4,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "schools",
+          "frpm",
+          "satscores"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 3037,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The five schools and their FRPM categories match, and the open dates identify the opening years. However, the requested rankings include enrollment ranking in the official context; the submission provides only SAT subject rankings (all tied at 1) and omits enrollment ranking.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2292,
+            "input_tokens_details": {
+              "cache_write_tokens": 2289,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 2289
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 177,
+            "output_tokens_details": {
+              "reasoning_tokens": 99
+            },
+            "total_tokens": 2469
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/1",
+      "case_id": "bird:2",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "schools",
+          "frpm",
+          "satscores"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 3541,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The five charter schools and their FRPM categories match, but the requested enrollment ranking is missing. The submitted ranks are by FRPM and SAT components, whereas the official context ranks enrollment (551, 459, 124, 104, 70).",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2765,
+            "input_tokens_details": {
+              "cache_write_tokens": 2762,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 2762
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 149,
+            "output_tokens_details": {
+              "reasoning_tokens": 72
+            },
+            "total_tokens": 2914
+          }
+        }
+      }
+    },
+    {
+      "run": "early/1",
+      "case_id": "bird:2",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 4,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "schools",
+          "frpm",
+          "satscores"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 3062,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The result omits the requested SAT and enrollment rankings, providing only ranks within FRPM categories. It also identifies the 124-student school as Big Picture Educational Academy rather than the official FRPM school name, Big Picture High School - Fresno.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2327,
+            "input_tokens_details": {
+              "cache_write_tokens": 2324,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 2324
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 127,
+            "output_tokens_details": {
+              "reasoning_tokens": 53
+            },
+            "total_tokens": 2454
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/1",
+      "case_id": "bird:897",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "drivers",
+          "driverStandings",
+          "results",
+          "races"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "correct",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 995,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "correct",
+          "reason": "Michael Schumacher is the top race winner with 91 wins; his nationality is German and his maximum driver-standings points are 148, matching the reference result.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 711,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 91,
+            "output_tokens_details": {
+              "reasoning_tokens": 33
+            },
+            "total_tokens": 802
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/1",
+      "case_id": "bird:897",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "drivers",
+          "driverStandings"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 995,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The official context defines “most winning” by a count of wins records. The submission instead ranks drivers by MAX(wins), producing two drivers tied at 13. The reference count-based ranking selects Michael Schumacher alone, with a maximum of 148.0 points.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 709,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 125,
+            "output_tokens_details": {
+              "reasoning_tokens": 47
+            },
+            "total_tokens": 834
+          }
+        }
+      }
+    },
+    {
+      "run": "early/1",
+      "case_id": "bird:897",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "drivers",
+          "driverStandings"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 979,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The official context identifies the most-winning driver by the highest count of winning standings. The submission instead compares each driver's maximum wins value, producing an extra row for Sebastian Vettel; the requested result is Michael Schumacher, German, with a maximum of 148.0 points.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 691,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 159,
+            "output_tokens_details": {
+              "reasoning_tokens": 81
+            },
+            "total_tokens": 850
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/1",
+      "case_id": "bird:317",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "molecule",
+          "atom"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 845,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The official context specifies dividing the count of carcinogenic molecules containing chlorine by the count of all molecules. The submission divides by only carcinogenic molecules, yielding 28.947% instead of 12.828%.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 555,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 98,
+            "output_tokens_details": {
+              "reasoning_tokens": 30
+            },
+            "total_tokens": 653
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/1",
+      "case_id": "bird:317",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "molecule",
+          "atom"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 865,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The official context specifies division by COUNT(molecule_id) across all molecules. The submission divides by the count of carcinogenic molecules instead, yielding 28.947% rather than 12.828%.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 576,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 137,
+            "output_tokens_details": {
+              "reasoning_tokens": 71
+            },
+            "total_tokens": 713
+          }
+        }
+      }
+    },
+    {
+      "run": "early/1",
+      "case_id": "bird:317",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "molecule",
+          "atom"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 858,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The official context specifies all molecules as the denominator (COUNT(molecule_id)). The submission divides by carcinogenic molecules only, giving 28.95% instead of 12.83%.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 570,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 102,
+            "output_tokens_details": {
+              "reasoning_tokens": 39
+            },
+            "total_tokens": 672
+          }
+        }
+      }
+    },
+    {
+      "run": "early/1",
+      "case_id": "bird:446",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards",
+          "sets"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 861,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The official context identifies Abyssal Horror by card name, but the submission filters by set name, producing NULL rather than the reference result of 0%.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 596,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 152,
+            "output_tokens_details": {
+              "reasoning_tokens": 95
+            },
+            "total_tokens": 748
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/1",
+      "case_id": "bird:446",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards",
+          "sets"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 844,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The query filters for a set named 'Abyssal Horror' rather than cards named 'Abyssal Horror'. It returns NULL instead of the requested percentage, 0%.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 581,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 102,
+            "output_tokens_details": {
+              "reasoning_tokens": 39
+            },
+            "total_tokens": 683
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/1",
+      "case_id": "bird:446",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 4,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards",
+          "sets"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 856,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The question identifies Abyssal Horror by card name, but the submission filters on the set name. Its result is NULL rather than the requested percentage (0%).",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 592,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 114,
+            "output_tokens_details": {
+              "reasoning_tokens": 56
+            },
+            "total_tokens": 706
+          }
+        }
+      }
+    },
+    {
+      "run": "early/2",
+      "case_id": "bird:446",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards",
+          "sets"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 859,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The official context identifies Abyssal Horror by card name, but the submission filters on set name. Its result is NULL rather than the requested percentage for Abyssal Horror cards.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 594,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 134,
+            "output_tokens_details": {
+              "reasoning_tokens": 73
+            },
+            "total_tokens": 728
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/2",
+      "case_id": "bird:446",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards",
+          "sets"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 859,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The context identifies Abyssal Horror as a card name, but the submission filters on the set name. It returns NULL instead of the requested percentage for cards named Abyssal Horror.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 594,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 126,
+            "output_tokens_details": {
+              "reasoning_tokens": 64
+            },
+            "total_tokens": 720
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/2",
+      "case_id": "bird:446",
+      "ex": 0,
+      "submission_status": "failed",
+      "failure_reason": "call_budget_exhausted",
+      "trace_summary": {
+        "requests": 8,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards",
+          "sets"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {}
+    },
+    {
+      "run": "early/2",
+      "case_id": "bird:398",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 2966,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "correct",
+          "reason": "The result totals mana for Rob Alexander’s cards. The listed manaCost values use ordinary symbols and X (which contributes zero), so summing their converted values gives the same numeric total, 678.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2711,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 2708
+            },
+            "output_tokens": 386,
+            "output_tokens_details": {
+              "reasoning_tokens": 321
+            },
+            "total_tokens": 3097
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/2",
+      "case_id": "bird:398",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 2966,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "correct",
+          "reason": "The submission totals mana value for Rob Alexander’s cards. The listed manaCost symbols support the same numerical total of 678 (with X contributing zero). The official reference returns individual manaCost values rather than the total requested.",
+          "reference_conflict": true,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2711,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 2708
+            },
+            "output_tokens": 271,
+            "output_tokens_details": {
+              "reasoning_tokens": 202
+            },
+            "total_tokens": 2982
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/2",
+      "case_id": "bird:398",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 2966,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The context specifies manaCost, but the submission sums convertedManaCost. The official reference lists manaCost values rather than the requested total, so its output also conflicts with the question.",
+          "reference_conflict": true,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2711,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 2708
+            },
+            "output_tokens": 196,
+            "output_tokens_details": {
+              "reasoning_tokens": 135
+            },
+            "total_tokens": 2907
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/2",
+      "case_id": "bird:2",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 5,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "schools",
+          "frpm",
+          "satscores"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 3420,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The schools, enrollment, FRPM rates, locations, and statuses largely match, but the requested rankings are not supplied as in the official context: the submission gives per-FRPM-category subject SAT ranks (all 1) and omits enrollment ranking, which distinguishes the five schools from ranks 1 through 5.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2684,
+            "input_tokens_details": {
+              "cache_write_tokens": 2681,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 2681
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 177,
+            "output_tokens_details": {
+              "reasoning_tokens": 89
+            },
+            "total_tokens": 2861
+          }
+        }
+      }
+    },
+    {
+      "run": "early/2",
+      "case_id": "bird:2",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "schools",
+          "frpm",
+          "satscores"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 3053,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The five schools and their FRPM, enrollment, status, and SAT source values largely match, but the requested rankings are not supplied: the submission ranks schools within FRPM categories instead of providing SAT and enrollment rankings. It also omits the SAT total and percentage above 1500 shown in the official context.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2354,
+            "input_tokens_details": {
+              "cache_write_tokens": 2351,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 2351
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 143,
+            "output_tokens_details": {
+              "reasoning_tokens": 56
+            },
+            "total_tokens": 2497
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/2",
+      "case_id": "bird:2",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "schools",
+          "frpm",
+          "satscores"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 3089,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The five schools and their FRPM, enrollment, location, status, and SAT data largely match, but the submission omits the requested enrollment ranking shown in the official context (ranks 1–5). Its reading, math, and writing ranks do not substitute for that ranking.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2378,
+            "input_tokens_details": {
+              "cache_write_tokens": 2375,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 2375
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 136,
+            "output_tokens_details": {
+              "reasoning_tokens": 54
+            },
+            "total_tokens": 2514
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/2",
+      "case_id": "bird:1520",
+      "ex": 0,
+      "submission_status": "failed",
+      "failure_reason": "call_budget_exhausted",
+      "trace_summary": {
+        "requests": 8,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "transactions_1k",
+          "customers"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {}
+    },
+    {
+      "run": "early/2",
+      "case_id": "bird:1520",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "transactions_1k",
+          "yearmonth"
+        ],
+        "yearmonth_explored": true,
+        "yearmonth_in_final_sql": true
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 891,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The payment matches two customers. The submission reports January expenses only for one (4084.9) and omits the other customer's January expenses (24953.81); its scalar subquery also cannot handle both matching customer IDs.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 565,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 93,
+            "output_tokens_details": {
+              "reasoning_tokens": 22
+            },
+            "total_tokens": 658
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/2",
+      "case_id": "bird:1520",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 4,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "transactions_1k",
+          "customers"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 931,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The submission returns no rows, while the matching customers have January 2012 consumption of 4084.9 and 24953.81 in the monthly yearmonth table. It also queries individual transaction prices rather than January spending totals.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 602,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 116,
+            "output_tokens_details": {
+              "reasoning_tokens": 44
+            },
+            "total_tokens": 718
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/2",
+      "case_id": "bird:897",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "drivers",
+          "results",
+          "races"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 965,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The driver and nationality match, but the submission takes MAX(points) from race results (15.0) rather than driverStandings, which gives the requested maximum points of 148.0.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 691,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 128,
+            "output_tokens_details": {
+              "reasoning_tokens": 64
+            },
+            "total_tokens": 819
+          }
+        }
+      }
+    },
+    {
+      "run": "early/2",
+      "case_id": "bird:897",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "driverStandings",
+          "drivers"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 993,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "correct",
+          "reason": "The submission finds the highest recorded wins value, includes both drivers tied at that value, and reports each driver’s nationality and maximum points. The reference instead counts standings rows with at least one win and limits the result to one driver, contradicting the stated maximum-wins criterion.",
+          "reference_conflict": true,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 706,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 158,
+            "output_tokens_details": {
+              "reasoning_tokens": 78
+            },
+            "total_tokens": 864
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/2",
+      "case_id": "bird:897",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "drivers",
+          "results",
+          "driverStandings"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 986,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The driver and nationality match, but the submitted maximum points is 15.0 from race results; the official reference reports 148.0 from driver standings.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 708,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 137,
+            "output_tokens_details": {
+              "reasoning_tokens": 80
+            },
+            "total_tokens": 845
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/2",
+      "case_id": "bird:317",
+      "ex": 1,
+      "submission_status": "correct",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 4,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "molecule",
+          "atom"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "correct",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 869,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "correct",
+          "reason": "The query counts distinct carcinogenic molecules containing chlorine and divides by all molecules, matching the official definition and result (12.82798833819242%).",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 581,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 54,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 635
+          }
+        }
+      }
+    },
+    {
+      "run": "early/2",
+      "case_id": "bird:317",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "molecule",
+          "atom"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 868,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The official context specifies all molecules as the denominator (COUNT(molecule_id)). The submission divides by only carcinogenic molecules, yielding 28.95% instead of 12.83%.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 578,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 126,
+            "output_tokens_details": {
+              "reasoning_tokens": 63
+            },
+            "total_tokens": 704
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/2",
+      "case_id": "bird:317",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "molecule",
+          "atom"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 895,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The submission divides by the number of carcinogenic molecules, but the official context specifies COUNT(molecule_id) as the denominator—all molecules. This produces 28.95% instead of the referenced 12.83%.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 600,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 102,
+            "output_tokens_details": {
+              "reasoning_tokens": 33
+            },
+            "total_tokens": 702
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/3",
+      "case_id": "bird:897",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "drivers",
+          "driverStandings",
+          "results"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 939,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The official context defines “most winning” by a count of wins, while the submission ranks drivers by their maximum wins in a single standings row. It consequently returns two drivers instead of the requested top driver, Michael Schumacher (German; maximum points 148.0).",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 661,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 161,
+            "output_tokens_details": {
+              "reasoning_tokens": 82
+            },
+            "total_tokens": 822
+          }
+        }
+      }
+    },
+    {
+      "run": "early/3",
+      "case_id": "bird:897",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 8,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "driverStandings",
+          "drivers"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 929,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The submission ranks drivers by their highest single driverStandings.wins value and returns Sebastian Vettel. The official context calls for counting winning standings records; the reference returns Michael Schumacher, German, with a maximum points score of 148.0.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 655,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 177,
+            "output_tokens_details": {
+              "reasoning_tokens": 104
+            },
+            "total_tokens": 832
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/3",
+      "case_id": "bird:897",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 4,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "drivers",
+          "driverStandings",
+          "results"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "correct",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 974,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "correct",
+          "reason": "The result identifies Michael Schumacher as the driver with the most wins (91), gives his German nationality, and reports his maximum standings points as 148.0, matching the official result.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 692,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 88,
+            "output_tokens_details": {
+              "reasoning_tokens": 26
+            },
+            "total_tokens": 780
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/3",
+      "case_id": "bird:446",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards",
+          "sets"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 861,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The context identifies Abyssal Horror by card name, but the submission filters on set name. It returns NULL rather than the reference's 0% for cards named Abyssal Horror.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 596,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 116,
+            "output_tokens_details": {
+              "reasoning_tokens": 53
+            },
+            "total_tokens": 712
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/3",
+      "case_id": "bird:446",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 4,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards",
+          "sets"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 879,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The submission filters sets.name rather than cards.name = 'Abyssal Horror', producing NULL instead of the requested percentage (0.0 in the reference).",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 612,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 178,
+            "output_tokens_details": {
+              "reasoning_tokens": 120
+            },
+            "total_tokens": 790
+          }
+        }
+      }
+    },
+    {
+      "run": "early/3",
+      "case_id": "bird:446",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 4,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards",
+          "sets"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 857,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The submission filters for a set named 'Abyssal Horror' rather than cards named 'Abyssal Horror'. It returns NULL instead of the requested percentage (0%).",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 592,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 141,
+            "output_tokens_details": {
+              "reasoning_tokens": 79
+            },
+            "total_tokens": 733
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/3",
+      "case_id": "bird:398",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 2966,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The context defines unconverted mana as `manaCost`, but the submission sums `convertedManaCost`. The reported 678.0 therefore measures a different quantity.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2711,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 2708
+            },
+            "output_tokens": 140,
+            "output_tokens_details": {
+              "reasoning_tokens": 83
+            },
+            "total_tokens": 2851
+          }
+        }
+      }
+    },
+    {
+      "run": "early/3",
+      "case_id": "bird:398",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 5,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 2983,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "correct",
+          "reason": "The query sums the mana value of cards by Rob Alexander. For the manaCost symbols in the reference, convertedManaCost gives the same numeric total, with X contributing zero; the submitted total is 678.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2727,
+            "input_tokens_details": {
+              "cache_write_tokens": 2724,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 2724
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 187,
+            "output_tokens_details": {
+              "reasoning_tokens": 120
+            },
+            "total_tokens": 2914
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/3",
+      "case_id": "bird:398",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "cards"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 2966,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The context specifies manaCost, but the submission sums convertedManaCost, which measures a different quantity. The reference also lists individual manaCost values rather than providing the total requested by the question.",
+          "reference_conflict": true,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2711,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 2708
+            },
+            "output_tokens": 361,
+            "output_tokens_details": {
+              "reasoning_tokens": 298
+            },
+            "total_tokens": 3072
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/3",
+      "case_id": "bird:1520",
+      "ex": 0,
+      "submission_status": "failed",
+      "failure_reason": "call_budget_exhausted",
+      "trace_summary": {
+        "requests": 8,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "transactions_1k",
+          "customers"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {}
+    },
+    {
+      "run": "early/3",
+      "case_id": "bird:1520",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 5,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "transactions_1k",
+          "yearmonth"
+        ],
+        "yearmonth_explored": true,
+        "yearmonth_in_final_sql": true
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "correct",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 936,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "correct",
+          "reason": "Both customers with a 124.05 payment on 2012-08-24 are represented. The submitted January 2012 date and expenses (4084.90 and 24953.81) match the reference; customer IDs were not explicitly requested.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 592,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 156,
+            "output_tokens_details": {
+              "reasoning_tokens": 79
+            },
+            "total_tokens": 748
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/3",
+      "case_id": "bird:1520",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 6,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "customers",
+          "transactions_1k"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 995,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The qualifying customers are 40333 and 7630, but their January 2012 expenses are 4084.9 and 24953.81, respectively, in the yearmonth table. The submission reports zero for both and omits the requested January date.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 646,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 98,
+            "output_tokens_details": {
+              "reasoning_tokens": 19
+            },
+            "total_tokens": 744
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/3",
+      "case_id": "bird:317",
+      "ex": 1,
+      "submission_status": "correct",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 4,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "molecule",
+          "atom"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "correct",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 817,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "correct",
+          "reason": "The submission counts carcinogenic molecules containing at least one chlorine atom, divides by the total molecule count, and multiplies by 100. Its result matches the official reference.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 538,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 57,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 595
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/3",
+      "case_id": "bird:317",
+      "ex": 1,
+      "submission_status": "correct",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 4,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "molecule",
+          "atom"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "correct",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 822,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "correct",
+          "reason": "The query counts distinct carcinogenic molecules containing chlorine and divides by all distinct molecules, matching the official calculation and result (12.82798833819242%).",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 540,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 55,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 595
+          }
+        }
+      }
+    },
+    {
+      "run": "early/3",
+      "case_id": "bird:317",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 3,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "molecule",
+          "atom"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 866,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The submission divides by the number of carcinogenic molecules, yielding 28.95%. The official context specifies division by the count of all molecules, which yields 12.83%.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 578,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 124,
+            "output_tokens_details": {
+              "reasoning_tokens": 62
+            },
+            "total_tokens": 702
+          }
+        }
+      }
+    },
+    {
+      "run": "baseline/3",
+      "case_id": "bird:2",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 4,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "schools",
+          "frpm",
+          "satscores"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 3183,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The submission identifies the five schools and provides FRPM categories, enrollment, location, opening dates, and status, but omits the requested enrollment and overall SAT rankings. Its reading, math, and writing ranks do not substitute for those rankings; it also omits the SAT total and percentage scoring at least 1500 shown in the official context.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2479,
+            "input_tokens_details": {
+              "cache_write_tokens": 2476,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 2476
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 173,
+            "output_tokens_details": {
+              "reasoning_tokens": 79
+            },
+            "total_tokens": 2652
+          }
+        }
+      }
+    },
+    {
+      "run": "lookup/3",
+      "case_id": "bird:2",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 4,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "schools",
+          "frpm",
+          "satscores"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 3116,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The submission identifies the five charter schools and gives their FRPM and enrollment values, but omits the requested enrollment ranking. It also reports Big Picture Educational Academy rather than the official FRPM school name, Big Picture High School - Fresno.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2417,
+            "input_tokens_details": {
+              "cache_write_tokens": 2414,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 2414
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 127,
+            "output_tokens_details": {
+              "reasoning_tokens": 55
+            },
+            "total_tokens": 2544
+          }
+        }
+      }
+    },
+    {
+      "run": "early/3",
+      "case_id": "bird:2",
+      "ex": 0,
+      "submission_status": "incorrect",
+      "failure_reason": null,
+      "trace_summary": {
+        "requests": 6,
+        "response_models": [
+          "gpt-6-luna"
+        ],
+        "first_schema_tables": [
+          "schools",
+          "frpm",
+          "satscores"
+        ],
+        "yearmonth_explored": false,
+        "yearmonth_in_final_sql": false
+      },
+      "judgments": {
+        "jev": {
+          "verdict": "incorrect",
+          "model": "jev-1.14.0",
+          "usage": {
+            "input_tokens": 3049,
+            "output_tokens": 32
+          }
+        },
+        "llm": {
+          "verdict": "incorrect",
+          "reason": "The submission identifies the five charter schools and provides their location, enrollment, FRPM, status, and available SAT data, but omits enrollment rankings. Its only rankings are SAT component ranks within FRPM categories; these do not provide the requested overall enrollment ranking shown in the official context.",
+          "reference_conflict": false,
+          "model": "gpt-6-sol",
+          "usage": {
+            "input_tokens": 2395,
+            "input_tokens_details": {
+              "cache_write_tokens": 2392,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 2392
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 148,
+            "output_tokens_details": {
+              "reasoning_tokens": 65
+            },
+            "total_tokens": 2543
+          }
+        }
+      }
+    }
+  ],
+  "summary": {
+    "baseline/1": {
+      "planned": 6,
+      "ex_correct": 0,
+      "no_sql": 0,
+      "llm": {
+        "correct": 0,
+        "accuracy": 0.0,
+        "missing": 0,
+        "ex_0_semantic_correct": 0,
+        "ex_1_semantic_incorrect": 0
+      },
+      "jev": {
+        "correct": 0,
+        "accuracy": 0.0,
+        "missing": 0,
+        "ex_0_semantic_correct": 0,
+        "ex_1_semantic_incorrect": 0
+      },
+      "paired_submissions": 6,
+      "judge_disagreements": 0,
+      "reference_conflicts_flagged": 1
+    },
+    "baseline/2": {
+      "planned": 6,
+      "ex_correct": 0,
+      "no_sql": 2,
+      "llm": {
+        "correct": 1,
+        "accuracy": 0.16666666666666666,
+        "missing": 0,
+        "ex_0_semantic_correct": 1,
+        "ex_1_semantic_incorrect": 0
+      },
+      "jev": {
+        "correct": 0,
+        "accuracy": 0.0,
+        "missing": 0,
+        "ex_0_semantic_correct": 0,
+        "ex_1_semantic_incorrect": 0
+      },
+      "paired_submissions": 4,
+      "judge_disagreements": 1,
+      "reference_conflicts_flagged": 1
+    },
+    "baseline/3": {
+      "planned": 6,
+      "ex_correct": 1,
+      "no_sql": 1,
+      "llm": {
+        "correct": 1,
+        "accuracy": 0.16666666666666666,
+        "missing": 0,
+        "ex_0_semantic_correct": 0,
+        "ex_1_semantic_incorrect": 0
+      },
+      "jev": {
+        "correct": 1,
+        "accuracy": 0.16666666666666666,
+        "missing": 0,
+        "ex_0_semantic_correct": 0,
+        "ex_1_semantic_incorrect": 0
+      },
+      "paired_submissions": 5,
+      "judge_disagreements": 0,
+      "reference_conflicts_flagged": 1
+    },
+    "early/1": {
+      "planned": 6,
+      "ex_correct": 0,
+      "no_sql": 0,
+      "llm": {
+        "correct": 1,
+        "accuracy": 0.16666666666666666,
+        "missing": 0,
+        "ex_0_semantic_correct": 1,
+        "ex_1_semantic_incorrect": 0
+      },
+      "jev": {
+        "correct": 1,
+        "accuracy": 0.16666666666666666,
+        "missing": 0,
+        "ex_0_semantic_correct": 1,
+        "ex_1_semantic_incorrect": 0
+      },
+      "paired_submissions": 6,
+      "judge_disagreements": 0,
+      "reference_conflicts_flagged": 0
+    },
+    "early/2": {
+      "planned": 6,
+      "ex_correct": 0,
+      "no_sql": 0,
+      "llm": {
+        "correct": 2,
+        "accuracy": 0.3333333333333333,
+        "missing": 0,
+        "ex_0_semantic_correct": 2,
+        "ex_1_semantic_incorrect": 0
+      },
+      "jev": {
+        "correct": 0,
+        "accuracy": 0.0,
+        "missing": 0,
+        "ex_0_semantic_correct": 0,
+        "ex_1_semantic_incorrect": 0
+      },
+      "paired_submissions": 6,
+      "judge_disagreements": 2,
+      "reference_conflicts_flagged": 1
+    },
+    "early/3": {
+      "planned": 6,
+      "ex_correct": 0,
+      "no_sql": 0,
+      "llm": {
+        "correct": 2,
+        "accuracy": 0.3333333333333333,
+        "missing": 0,
+        "ex_0_semantic_correct": 2,
+        "ex_1_semantic_incorrect": 0
+      },
+      "jev": {
+        "correct": 1,
+        "accuracy": 0.16666666666666666,
+        "missing": 0,
+        "ex_0_semantic_correct": 1,
+        "ex_1_semantic_incorrect": 0
+      },
+      "paired_submissions": 6,
+      "judge_disagreements": 1,
+      "reference_conflicts_flagged": 0
+    },
+    "lookup/1": {
+      "planned": 6,
+      "ex_correct": 0,
+      "no_sql": 0,
+      "llm": {
+        "correct": 1,
+        "accuracy": 0.16666666666666666,
+        "missing": 0,
+        "ex_0_semantic_correct": 1,
+        "ex_1_semantic_incorrect": 0
+      },
+      "jev": {
+        "correct": 1,
+        "accuracy": 0.16666666666666666,
+        "missing": 0,
+        "ex_0_semantic_correct": 1,
+        "ex_1_semantic_incorrect": 0
+      },
+      "paired_submissions": 6,
+      "judge_disagreements": 0,
+      "reference_conflicts_flagged": 0
+    },
+    "lookup/2": {
+      "planned": 6,
+      "ex_correct": 1,
+      "no_sql": 0,
+      "llm": {
+        "correct": 1,
+        "accuracy": 0.16666666666666666,
+        "missing": 0,
+        "ex_0_semantic_correct": 0,
+        "ex_1_semantic_incorrect": 0
+      },
+      "jev": {
+        "correct": 1,
+        "accuracy": 0.16666666666666666,
+        "missing": 0,
+        "ex_0_semantic_correct": 0,
+        "ex_1_semantic_incorrect": 0
+      },
+      "paired_submissions": 6,
+      "judge_disagreements": 0,
+      "reference_conflicts_flagged": 1
+    },
+    "lookup/3": {
+      "planned": 6,
+      "ex_correct": 1,
+      "no_sql": 0,
+      "llm": {
+        "correct": 2,
+        "accuracy": 0.3333333333333333,
+        "missing": 0,
+        "ex_0_semantic_correct": 1,
+        "ex_1_semantic_incorrect": 0
+      },
+      "jev": {
+        "correct": 2,
+        "accuracy": 0.3333333333333333,
+        "missing": 0,
+        "ex_0_semantic_correct": 1,
+        "ex_1_semantic_incorrect": 0
+      },
+      "paired_submissions": 6,
+      "judge_disagreements": 0,
+      "reference_conflicts_flagged": 0
+    }
+  }
+}
